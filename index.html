@@ -710,50 +710,55 @@
         <div class="space-y-1.5">
           <div class="flex justify-between items-center">
             <span class="font-semibold text-xs text-slate-700 flex items-center gap-1.5">
-              <i class="fa-solid fa-code text-indigo-500"></i> โค้ด Google Apps Script (เวอร์ชัน 2-Way Sync รับ-ส่งสองทาง):
+              <i class="fa-solid fa-code text-indigo-500"></i> โค้ด Google Apps Script (เวอร์ชันรองรับ ลบงาน + ซิงค์พนักงาน/สถานที่):
             </span>
             <button onclick="copyAppsScriptCode()" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1">
               <i class="fa-solid fa-copy"></i> ก๊อปปี้โค้ด
             </button>
           </div>
-          <textarea id="appsScriptCodeBlock" readonly rows="10" class="w-full bg-slate-900 text-emerald-400 p-3 rounded-xl font-mono text-xs select-all custom-scrollbar leading-relaxed">function doGet(e) {
+          <textarea id="appsScriptCodeBlock" readonly rows="12" class="w-full bg-slate-900 text-emerald-400 p-3 rounded-xl font-mono text-xs select-all custom-scrollbar leading-relaxed">function doGet(e) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheetByName("WorkLog");
-    if (!sheet) {
-      return ContentService.createTextOutput(JSON.stringify({ status: "success", tasks: [] }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-    
-    var rows = sheet.getDataRange().getValues();
-    if (rows.length <= 1) {
-      return ContentService.createTextOutput(JSON.stringify({ status: "success", tasks: [] }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
+    var taskSheet = ss.getSheetByName("WorkLog");
+    var configSheet = ss.getSheetByName("Config");
     
     var tasks = [];
-    for (var i = 1; i < rows.length; i++) {
-      var r = rows[i];
-      if (!r[0]) continue;
-      tasks.push({
-        id: String(r[0]),
-        timestamp: r[1] ? String(r[1]) : new Date().toISOString(),
-        date: r[2] ? Utilities.formatDate(new Date(r[2]), Session.getScriptTimeZone(), "yyyy-MM-dd") : "",
-        employeeCode: String(r[3] || ''),
-        employeeName: String(r[4] || ''),
-        locationName: String(r[5] || ''),
-        categoryName: String(r[6] || ''),
-        title: String(r[7] || ''),
-        description: String(r[8] || ''),
-        status: String(r[9] || 'Pending'),
-        completedAt: r[10] ? String(r[10]) : null,
-        hours: parseFloat(r[12]) || 1,
-        photo: (r[13] && r[13] !== '-' && !r[13].includes('[แนบรูป')) ? String(r[13]) : null
-      });
+    if (taskSheet) {
+      var rows = taskSheet.getDataRange().getValues();
+      for (var i = 1; i < rows.length; i++) {
+        var r = rows[i];
+        if (!r[0]) continue;
+        tasks.push({
+          id: String(r[0]),
+          timestamp: r[1] ? String(r[1]) : new Date().toISOString(),
+          date: r[2] ? (r[2] instanceof Date ? Utilities.formatDate(r[2], Session.getScriptTimeZone(), "yyyy-MM-dd") : String(r[2])) : "",
+          employeeCode: String(r[3] || ''),
+          employeeName: String(r[4] || ''),
+          locationName: String(r[5] || ''),
+          categoryName: String(r[6] || ''),
+          title: String(r[7] || ''),
+          description: String(r[8] || ''),
+          status: String(r[9] || 'Pending'),
+          completedAt: r[10] ? String(r[10]) : null,
+          hours: parseFloat(r[12]) || 1,
+          photo: (r[13] && r[13] !== '-' && !r[13].includes('[แนบรูป')) ? String(r[13]) : null
+        });
+      }
     }
     
-    return ContentService.createTextOutput(JSON.stringify({ status: "success", tasks: tasks }))
-      .setMimeType(ContentService.MimeType.JSON);
+    var config = null;
+    if (configSheet) {
+      var val = configSheet.getRange("A1").getValue();
+      if (val) {
+        try { config = JSON.parse(val); } catch(ex) {}
+      }
+    }
+    
+    return ContentService.createTextOutput(JSON.stringify({ 
+      status: "success", 
+      tasks: tasks,
+      config: config 
+    })).setMimeType(ContentService.MimeType.JSON);
   } catch(error) {
     return ContentService.createTextOutput(JSON.stringify({ status: "error", message: error.toString() }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -763,8 +768,17 @@
 function doPost(e) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheetByName("WorkLog") || ss.insertSheet("WorkLog");
+    var data = JSON.parse(e.postData.contents);
     
+    // 1. ซิงค์การตั้งค่าพนักงาน / สถานที่ / ประเภทงาน
+    if (data.action === "syncConfig") {
+      var cfgSheet = ss.getSheetByName("Config") || ss.insertSheet("Config");
+      cfgSheet.getRange("A1").setValue(JSON.stringify(data.config));
+      return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    var sheet = ss.getSheetByName("WorkLog") || ss.insertSheet("WorkLog");
     if (sheet.getLastRow() === 0) {
       sheet.appendRow([
         "Task ID", "Timestamp", "วันที่", "รหัสพนักงาน", 
@@ -775,11 +789,22 @@ function doPost(e) {
       sheet.getRange(1, 1, 1, 14).setBackground("#4f46e5").setFontColor("#ffffff").setFontWeight("bold");
     }
     
-    var data = JSON.parse(e.postData.contents);
     var rows = sheet.getDataRange().getValues();
-    var rowIndex = -1;
     
-    // ตรวจสอบว่ามี Task ID นี้อยู่แล้วหรือไม่ (เพื่อทำการอัปเดตแทนการสร้างใหม่ซ้ำ)
+    // 2. ลบ Task ออกจากตาราง
+    if (data.action === "deleteTask") {
+      for (var i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === String(data.id)) {
+          sheet.deleteRow(i + 1);
+          break;
+        }
+      }
+      return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    // 3. บันทึก / อัปเดต Task
+    var rowIndex = -1;
     for (var i = 1; i < rows.length; i++) {
       if (String(rows[i][0]) === String(data.id)) {
         rowIndex = i + 1;
@@ -810,10 +835,10 @@ function doPost(e) {
       sheet.appendRow(rowData);
     }
     
-    return ContentService.createTextOutput(JSON.stringify({status: "success"}))
+    return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch(error) {
-    return ContentService.createTextOutput(JSON.stringify({status: "error", message: error.toString()}))
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: error.toString() }))
       .setMimeType(ContentService.MimeType.JSON);
   }
 }</textarea>
@@ -1871,14 +1896,62 @@ function doPost(e) {
     }
 
     function deleteTask(id) {
-      const index = state.tasks.findIndex(t => t.id === id);
-      if (index !== -1) {
-        state.tasks.splice(index, 1);
+      const taskIndex = state.tasks.findIndex(t => t.id === id);
+      if (taskIndex !== -1) {
+        state.tasks.splice(taskIndex, 1);
         persistState();
         showToast('ลบรายการงานเรียบร้อย');
         renderCalendar();
         renderTasks();
+
+        // ส่งคำสั่งลบไปยัง Google Sheets ทันที
+        if (state.webhookUrl) {
+          updateSyncIndicator('syncing');
+          fetch(state.webhookUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'deleteTask', id: id })
+          }).then(() => {
+            setTimeout(() => updateSyncIndicator(), 1500);
+          }).catch(err => {
+            console.warn("Delete sync error:", err);
+            updateSyncIndicator();
+          });
+        }
       }
+    }
+
+    // ฟังก์ชันซิงค์การตั้งค่าพนักงาน / สถานที่ / ประเภทงาน ขึ้น Google Sheets
+    function syncConfigToGoogleSheet() {
+      if (!state.webhookUrl) return;
+      updateSyncIndicator('syncing');
+      const payload = {
+        action: 'syncConfig',
+        config: {
+          employees: state.employees,
+          locations: state.locations,
+          categories: state.categories
+        }
+      };
+      fetch(state.webhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(() => {
+        setTimeout(() => updateSyncIndicator(), 1500);
+      }).catch(err => {
+        console.warn("Config sync error:", err);
+        updateSyncIndicator();
+      });
+    }
+
+    function copyAppsScriptCode() {
+      const copyText = document.getElementById("appsScriptCodeBlock");
+      copyText.select();
+      document.execCommand("copy");
+      showToast("ก๊อปปี้โค้ด Apps Script เรียบร้อย!");
     }
 
     // --- REALTIME WEBHOOK SYNC TO GOOGLE SHEETS ---
@@ -1917,49 +1990,62 @@ function doPost(e) {
         const response = await fetch(state.webhookUrl);
         const resData = await response.json();
 
-        if (resData.status === 'success' && Array.isArray(resData.tasks)) {
-          // ผูกข้อมูล EmployeeId, LocationId, CategoryId จากข้อมูลที่ส่งมาจาก Sheet
-          const remoteTasks = resData.tasks.map(rt => {
-            const emp = state.employees.find(e => e.code === rt.employeeCode || e.name === rt.employeeName) || state.employees[0];
-            const loc = state.locations.find(l => l.name === rt.locationName) || state.locations[0];
-            const cat = state.categories.find(c => c.name === rt.categoryName) || state.categories[0];
+        if (resData.status === 'success') {
+          // 1. ซิงค์ Config (พนักงาน, สถานที่, ประเภทงาน) ข้ามเครื่อง
+          if (resData.config) {
+            if (Array.isArray(resData.config.employees) && resData.config.employees.length > 0) {
+              state.employees = resData.config.employees;
+            }
+            if (Array.isArray(resData.config.locations) && resData.config.locations.length > 0) {
+              state.locations = resData.config.locations;
+            }
+            if (Array.isArray(resData.config.categories) && resData.config.categories.length > 0) {
+              state.categories = resData.config.categories;
+            }
+          }
 
-            return {
-              id: rt.id,
-              timestamp: rt.timestamp,
-              date: rt.date,
-              employeeId: emp ? emp.id : 'emp-1',
-              locationId: loc ? loc.id : 'loc-1',
-              categoryId: cat ? cat.id : 'cat-1',
-              title: rt.title,
-              description: rt.description,
-              hours: rt.hours,
-              status: rt.status,
-              completedAt: rt.completedAt !== '-' ? rt.completedAt : null,
-              photo: rt.photo
-            };
-          });
+          // 2. ซิงค์ Task (ใช้ข้อมูลจาก Sheet เป็นหลักเพื่อสะท้อนการลบงานด้วย)
+          if (Array.isArray(resData.tasks)) {
+            const remoteTasks = resData.tasks.map(rt => {
+              const emp = state.employees.find(e => e.code === rt.employeeCode || e.name === rt.employeeName) || state.employees[0];
+              const loc = state.locations.find(l => l.name === rt.locationName) || state.locations[0];
+              const cat = state.categories.find(c => c.name === rt.categoryName) || state.categories[0];
 
-          // รวม Task (ถ้ามีในเครื่องแต่ใน Sheet ยังไม่มีให้เก็บไว้ ไม่ลบ)
-          const localMap = new Map(state.tasks.map(t => [t.id, t]));
-          remoteTasks.forEach(rt => {
-            localMap.set(rt.id, rt);
-          });
+              return {
+                id: rt.id,
+                timestamp: rt.timestamp,
+                date: rt.date,
+                employeeId: emp ? emp.id : 'emp-1',
+                locationId: loc ? loc.id : 'loc-1',
+                categoryId: cat ? cat.id : 'cat-1',
+                title: rt.title,
+                description: rt.description,
+                hours: rt.hours,
+                status: rt.status,
+                completedAt: rt.completedAt !== '-' ? rt.completedAt : null,
+                photo: rt.photo
+              };
+            });
 
-          state.tasks = Array.from(localMap.values());
+            // ปรับรายการงานให้ตรงกับใน Google Sheet ทั้งหมด (ถ้าใน Sheet ถูกลบออก ในเครื่องก็จะถูกลบตามด้วย)
+            state.tasks = remoteTasks;
+          }
+
           persistState();
-
           renderCalendar();
           renderTasks();
+          renderLocations();
+          renderCategories();
+          renderEmployees();
 
           if (isManual) {
-            showToast(`ซิงค์ข้อมูลสำเร็จ! อัปเดต ${remoteTasks.length} รายการจาก Google Sheet`);
+            showToast(`ซิงค์ข้อมูลสำเร็จ! ทั้งรายชื่อพนักงานและรายการงานเป็นข้อมูลล่าสุดแล้ว`);
           }
         }
       } catch (err) {
         console.warn('Cannot fetch from Google Sheet:', err);
         if (isManual) {
-          showToast('ไม่สามารถดึงข้อมูลได้ โปรดตรวจ URL หรือ Deploy อีกครั้ง', 'error');
+          showToast('ไม่สามารถดึงข้อมูลได้ โปรดตรวจ URL หรือ Deploy Apps Script อีกครั้ง', 'error');
         }
       } finally {
         if (desktopIcon) desktopIcon.classList.remove('animate-spin');
@@ -2192,20 +2278,9 @@ function doPost(e) {
       }
 
       persistState();
+      syncConfigToGoogleSheet();
       closeLocationModal();
       renderLocations();
-    }
-
-    function editLocation(id) {
-      const loc = state.locations.find(l => l.id === id);
-      if (!loc) return;
-
-      openLocationModal(true);
-      document.getElementById('locationId').value = loc.id;
-      document.getElementById('locationName').value = loc.name;
-      document.getElementById('locationAddress').value = loc.address || '';
-      document.getElementById('locationType').value = loc.type || 'In-house';
-      document.getElementById('locationColor').value = loc.color || 'blue';
     }
 
     function deleteLocation(id) {
@@ -2215,6 +2290,7 @@ function doPost(e) {
       }
       state.locations = state.locations.filter(l => l.id !== id);
       persistState();
+      syncConfigToGoogleSheet();
       showToast('ลบสถานที่ปฏิบัติงานเรียบร้อย');
       renderLocations();
     }
@@ -2288,19 +2364,9 @@ function doPost(e) {
       }
 
       persistState();
+      syncConfigToGoogleSheet();
       closeCategoryModal();
       renderCategories();
-    }
-
-    function editCategory(id) {
-      const cat = state.categories.find(c => c.id === id);
-      if (!cat) return;
-
-      openCategoryModal(true);
-      document.getElementById('categoryId').value = cat.id;
-      document.getElementById('categoryName').value = cat.name;
-      document.getElementById('categoryIcon').value = cat.icon || 'fa-wrench';
-      document.getElementById('categoryColor').value = cat.color || 'blue';
     }
 
     function deleteCategory(id) {
@@ -2310,6 +2376,7 @@ function doPost(e) {
       }
       state.categories = state.categories.filter(c => c.id !== id);
       persistState();
+      syncConfigToGoogleSheet();
       showToast('ลบประเภทงานเรียบร้อย');
       renderCategories();
     }
@@ -2399,20 +2466,9 @@ function doPost(e) {
       }
 
       persistState();
+      syncConfigToGoogleSheet();
       closeEmployeeModal();
       renderEmployees();
-    }
-
-    function editEmployee(id) {
-      const emp = state.employees.find(e => e.id === id);
-      if (!emp) return;
-
-      openEmployeeModal(true);
-      document.getElementById('employeeId').value = emp.id;
-      document.getElementById('employeeCode').value = emp.code;
-      document.getElementById('employeeName').value = emp.name;
-      document.getElementById('employeeRole').value = emp.role;
-      document.getElementById('employeeDefaultLocation').value = emp.defaultLocationId;
     }
 
     function deleteEmployee(id) {
@@ -2422,6 +2478,7 @@ function doPost(e) {
       }
       state.employees = state.employees.filter(e => e.id !== id);
       persistState();
+      syncConfigToGoogleSheet();
       showToast('ลบข้อมูลพนักงานเรียบร้อย');
       renderEmployees();
     }
