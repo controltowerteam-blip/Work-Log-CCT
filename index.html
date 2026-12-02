@@ -92,9 +92,14 @@
           </div>
 
           <!-- Quick Action on Mobile Header -->
-          <button onclick="openTaskModal()" class="sm:hidden w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm shadow-sm active:scale-95 transition">
-            <i class="fa-solid fa-plus"></i>
-          </button>
+          <div class="flex items-center gap-1 sm:hidden">
+            <button onclick="fetchTasksFromGoogleSheet(true)" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center text-xs shadow-xs active:scale-95 transition" title="ดึงข้อมูลล่าสุด">
+              <i class="fa-solid fa-arrows-rotate"></i>
+            </button>
+            <button onclick="openTaskModal()" class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm shadow-sm active:scale-95 transition">
+              <i class="fa-solid fa-plus"></i>
+            </button>
+          </div>
         </div>
 
         <!-- Navigation Tabs (Horizontally Scrollable on Mobile) -->
@@ -110,6 +115,9 @@
           </button>
           <button id="navAdmin" onclick="switchTab('admin')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 whitespace-nowrap transition flex items-center gap-1.5 flex-shrink-0">
             <i class="fa-solid fa-gear text-amber-500"></i> Admin / ซิงค์
+          </button>
+          <button onclick="fetchTasksFromGoogleSheet(true)" class="hidden sm:flex px-2.5 sm:px-3 py-1.5 rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 font-medium whitespace-nowrap transition items-center gap-1.5 flex-shrink-0" title="ดึงข้อมูลล่าสุดจาก Google Sheet">
+            <i class="fa-solid fa-arrows-rotate text-xs" id="desktopSyncIcon"></i> ซิงค์ข้อมูลล่าสุด
           </button>
         </div>
       </div>
@@ -702,18 +710,61 @@
         <div class="space-y-1.5">
           <div class="flex justify-between items-center">
             <span class="font-semibold text-xs text-slate-700 flex items-center gap-1.5">
-              <i class="fa-solid fa-code text-indigo-500"></i> โค้ด Google Apps Script (คัดลอกไปวางได้เลย):
+              <i class="fa-solid fa-code text-indigo-500"></i> โค้ด Google Apps Script (เวอร์ชัน 2-Way Sync รับ-ส่งสองทาง):
             </span>
             <button onclick="copyAppsScriptCode()" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1">
               <i class="fa-solid fa-copy"></i> ก๊อปปี้โค้ด
             </button>
           </div>
-          <textarea id="appsScriptCodeBlock" readonly rows="8" class="w-full bg-slate-900 text-emerald-400 p-3 rounded-xl font-mono text-xs select-all custom-scrollbar leading-relaxed">function doPost(e) {
+          <textarea id="appsScriptCodeBlock" readonly rows="10" class="w-full bg-slate-900 text-emerald-400 p-3 rounded-xl font-mono text-xs select-all custom-scrollbar leading-relaxed">function doGet(e) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName("WorkLog");
+    if (!sheet) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", tasks: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    var rows = sheet.getDataRange().getValues();
+    if (rows.length <= 1) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", tasks: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    var tasks = [];
+    for (var i = 1; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r[0]) continue;
+      tasks.push({
+        id: String(r[0]),
+        timestamp: r[1] ? String(r[1]) : new Date().toISOString(),
+        date: r[2] ? Utilities.formatDate(new Date(r[2]), Session.getScriptTimeZone(), "yyyy-MM-dd") : "",
+        employeeCode: String(r[3] || ''),
+        employeeName: String(r[4] || ''),
+        locationName: String(r[5] || ''),
+        categoryName: String(r[6] || ''),
+        title: String(r[7] || ''),
+        description: String(r[8] || ''),
+        status: String(r[9] || 'Pending'),
+        completedAt: r[10] ? String(r[10]) : null,
+        hours: parseFloat(r[12]) || 1,
+        photo: (r[13] && r[13] !== '-' && !r[13].includes('[แนบรูป')) ? String(r[13]) : null
+      });
+    }
+    
+    return ContentService.createTextOutput(JSON.stringify({ status: "success", tasks: tasks }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch(error) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: error.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doPost(e) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName("WorkLog") || ss.insertSheet("WorkLog");
     
-    // สร้างหัวตารางอัตโนมัติหากเป็นแผ่นงานว่าง
     if (sheet.getLastRow() === 0) {
       sheet.appendRow([
         "Task ID", "Timestamp", "วันที่", "รหัสพนักงาน", 
@@ -725,7 +776,18 @@
     }
     
     var data = JSON.parse(e.postData.contents);
-    sheet.appendRow([
+    var rows = sheet.getDataRange().getValues();
+    var rowIndex = -1;
+    
+    // ตรวจสอบว่ามี Task ID นี้อยู่แล้วหรือไม่ (เพื่อทำการอัปเดตแทนการสร้างใหม่ซ้ำ)
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) === String(data.id)) {
+        rowIndex = i + 1;
+        break;
+      }
+    }
+    
+    var rowData = [
       data.id || '',
       data.timestamp || new Date().toISOString(),
       data.date || '',
@@ -740,7 +802,13 @@
       data.durationText || '',
       data.hours || 0,
       data.photo ? (data.photo.startsWith('data:') ? '[แนบรูปถ่ายแล้ว]' : data.photo) : '-'
-    ]);
+    ];
+    
+    if (rowIndex > 0) {
+      sheet.getRange(rowIndex, 1, 1, 14).setValues([rowData]);
+    } else {
+      sheet.appendRow(rowData);
+    }
     
     return ContentService.createTextOutput(JSON.stringify({status: "success"}))
       .setMimeType(ContentService.MimeType.JSON);
@@ -1828,13 +1896,75 @@
       persistState();
       closeSyncSettingsModal();
       showToast('บันทึกการตั้งค่า Webhook เรียบร้อย');
+      fetchTasksFromGoogleSheet(true);
     }
 
-    function copyAppsScriptCode() {
-      const code = document.getElementById('appsScriptCodeBlock');
-      code.select();
-      document.execCommand('copy');
-      showToast('คัดลอกโค้ด Apps Script เรียบร้อย!');
+    // --- FETCH DATA FROM GOOGLE SHEETS (ดึงข้อมูลข้ามเครื่อง) ---
+    async function fetchTasksFromGoogleSheet(isManual = false) {
+      if (!state.webhookUrl) {
+        if (isManual) {
+          showToast('กรุณาตั้งค่า Webhook URL ก่อนซิงค์', 'error');
+          openSyncSettingsModal();
+        }
+        return;
+      }
+
+      const desktopIcon = document.getElementById('desktopSyncIcon');
+      if (desktopIcon) desktopIcon.classList.add('animate-spin');
+      updateSyncIndicator('syncing');
+
+      try {
+        const response = await fetch(state.webhookUrl);
+        const resData = await response.json();
+
+        if (resData.status === 'success' && Array.isArray(resData.tasks)) {
+          // ผูกข้อมูล EmployeeId, LocationId, CategoryId จากข้อมูลที่ส่งมาจาก Sheet
+          const remoteTasks = resData.tasks.map(rt => {
+            const emp = state.employees.find(e => e.code === rt.employeeCode || e.name === rt.employeeName) || state.employees[0];
+            const loc = state.locations.find(l => l.name === rt.locationName) || state.locations[0];
+            const cat = state.categories.find(c => c.name === rt.categoryName) || state.categories[0];
+
+            return {
+              id: rt.id,
+              timestamp: rt.timestamp,
+              date: rt.date,
+              employeeId: emp ? emp.id : 'emp-1',
+              locationId: loc ? loc.id : 'loc-1',
+              categoryId: cat ? cat.id : 'cat-1',
+              title: rt.title,
+              description: rt.description,
+              hours: rt.hours,
+              status: rt.status,
+              completedAt: rt.completedAt !== '-' ? rt.completedAt : null,
+              photo: rt.photo
+            };
+          });
+
+          // รวม Task (ถ้ามีในเครื่องแต่ใน Sheet ยังไม่มีให้เก็บไว้ ไม่ลบ)
+          const localMap = new Map(state.tasks.map(t => [t.id, t]));
+          remoteTasks.forEach(rt => {
+            localMap.set(rt.id, rt);
+          });
+
+          state.tasks = Array.from(localMap.values());
+          persistState();
+
+          renderCalendar();
+          renderTasks();
+
+          if (isManual) {
+            showToast(`ซิงค์ข้อมูลสำเร็จ! อัปเดต ${remoteTasks.length} รายการจาก Google Sheet`);
+          }
+        }
+      } catch (err) {
+        console.warn('Cannot fetch from Google Sheet:', err);
+        if (isManual) {
+          showToast('ไม่สามารถดึงข้อมูลได้ โปรดตรวจ URL หรือ Deploy อีกครั้ง', 'error');
+        }
+      } finally {
+        if (desktopIcon) desktopIcon.classList.remove('animate-spin');
+        updateSyncIndicator();
+      }
     }
 
     function testConnection() {
@@ -2404,6 +2534,10 @@
     window.onload = function() {
       updateSyncIndicator();
       switchTab('calendar');
+      // พอดึงหน้าเว็บขึ้นมา ให้ตรวจสอบและดึงข้อมูลจาก Google Sheets ทันที
+      if (state.webhookUrl) {
+        fetchTasksFromGoogleSheet(false);
+      }
     };
   </script>
 </body>
