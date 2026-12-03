@@ -1147,8 +1147,8 @@ function doPost(e) {
   <!-- ==================== JAVASCRIPT LOGIC ==================== -->
   <script>
     // --- ตั้งค่า Webhook กลางสำหรับทุกคนในทีม ---
-    // ใส่ Webhook URL ของ Google Apps Script ที่นี่เพื่อให้ทุกเครื่องเชื่อมต่ออัตโนมัติทันที
-    const DEFAULT_WEBHOOK_URL = "";
+    // ฝัง Webhook URL ของ Google Apps Script ที่ได้รับมาโดยตรง
+    const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzqkIMkGlJqpoxMV9BdeUdz7Oy05_1psu_E52S-oHFu3SelY50IMO8ZSIPrsJfaxn9Q/exec";
 
     // --- Initial Default Data ---
     const initialLocations = [
@@ -1249,7 +1249,8 @@ function doPost(e) {
             categories: parsed.categories || initialCategories,
             employees: parsed.employees || initialEmployees,
             tasks: migratedTasks,
-            webhookUrl: parsed.webhookUrl || DEFAULT_WEBHOOK_URL,
+            // บังคับใช้ DEFAULT_WEBHOOK_URL หากในเครื่องยังเป็นค่าว่างหรือไม่ตรงกับ Webhook ปัจจุบัน
+            webhookUrl: DEFAULT_WEBHOOK_URL || parsed.webhookUrl,
             calendarViewDate: new Date(),
             calendarSelectedDate: getTodayDate()
           };
@@ -1269,8 +1270,8 @@ function doPost(e) {
     }
 
     let state = loadSavedState();
-    // ถ้าใน localStorage ว่าง แต่มีค่า DEFAULT ให้ใช้ค่า DEFAULT ทันที
-    if (!state.webhookUrl && DEFAULT_WEBHOOK_URL) {
+    // บังคับกำหนดค่า Webhook ให้เป็น URL กลางเสมอ
+    if (DEFAULT_WEBHOOK_URL) {
       state.webhookUrl = DEFAULT_WEBHOOK_URL;
     }
 
@@ -3047,8 +3048,8 @@ function doPost(e) {
 
     // --- INIT ON LOAD ---
     window.onload = function() {
-      // ตรวจสอบ Webhook URL เริ่มต้น
-      if (!state.webhookUrl && DEFAULT_WEBHOOK_URL) {
+      // ตรวจสอบและบังคับใช้ Webhook URL เริ่มต้น
+      if (DEFAULT_WEBHOOK_URL) {
         state.webhookUrl = DEFAULT_WEBHOOK_URL;
         persistState();
       }
