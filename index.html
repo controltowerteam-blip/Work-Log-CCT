@@ -130,22 +130,6 @@
     <!-- TAB 0: CALENDAR VIEW (หน้าแรกใหม่) -->
     <section id="tabCalendar" class="space-y-4 sm:space-y-6">
       
-      <!-- Multi-user Notice Banner -->
-      <div class="bg-indigo-50 border border-indigo-200/80 p-3 sm:p-4 rounded-xl text-xs sm:text-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
-        <div class="flex items-center gap-2.5">
-          <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center flex-shrink-0 text-xs">
-            <i class="fa-solid fa-cloud-arrow-up"></i>
-          </div>
-          <div>
-            <span class="font-semibold text-indigo-900">การทำงานร่วมกันหลายคน (Multi-user & Google Sheets):</span>
-            <span class="text-indigo-700 ml-1">สามารถส่งออกไฟล์ หรือเชื่อมต่อ Webhook เพื่อส่งข้อมูลเข้า Google Sheets กลางได้ทันที</span>
-          </div>
-        </div>
-        <button onclick="switchTab('admin')" class="text-xs bg-indigo-600 text-white font-medium px-3 py-1.5 rounded-lg hover:bg-indigo-700 transition flex items-center gap-1 self-end sm:self-auto flex-shrink-0">
-          <i class="fa-solid fa-link text-[10px]"></i> ตั้งค่าเชื่อมต่อ Google Sheet
-        </button>
-      </div>
-
       <!-- Calendar Header & Controls -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs">
         <div>
@@ -929,38 +913,8 @@
       return `${year}-${month}-${day}`;
     };
 
-    const initialTasks = [
-      {
-        id: 'task-101',
-        timestamp: new Date(Date.now() - 3600000 * 4).toISOString(),
-        date: getTodayDate(),
-        employeeId: 'emp-1',
-        teamMemberIds: ['emp-2'],
-        locationId: 'loc-1',
-        categoryId: 'cat-1',
-        title: 'ตรวจสอบระบบควบคุมไฟฟ้าสำรอง UPS',
-        description: 'วัดค่าแรงดันไฟแบตเตอรี่ UPS ทั้ง 12 ก้อน ปกติทุกตัว ไม่มีสัญญาณความร้อนสะสม',
-        hours: 2.5,
-        status: 'Completed',
-        completedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-        photos: [sampleImages.circuit, sampleImages.rack]
-      },
-      {
-        id: 'task-102',
-        timestamp: new Date(Date.now() - 3600000 * 2).toISOString(),
-        date: getTodayDate(),
-        employeeId: 'emp-2',
-        teamMemberIds: [],
-        locationId: 'loc-2',
-        categoryId: 'cat-2',
-        title: 'สุ่มตรวจมาตรฐานสินค้า Batch #2026-A',
-        description: 'ตรวจเช็กการผนึกกล่องและความเรียบร้อย 150 กล่อง ผ่านเกณฑ์ 100%',
-        hours: 3.0,
-        status: 'Completed',
-        completedAt: new Date(Date.now() - 3600000 * 1).toISOString(),
-        photos: [sampleImages.warehouse]
-      }
-    ];
+    // ล้างงานตัวอย่าง (Dummy Tasks) ออก เพื่อให้ทุกเครื่องดึงข้อมูลจริงจาก Google Sheets ตรงกัน 100%
+    const initialTasks = [];
 
     // Current multi-photo temporary state
     let currentTaskPhotos = [];
@@ -977,7 +931,7 @@
         const saved = localStorage.getItem('cct_worklog_state');
         if (saved) {
           const parsed = JSON.parse(saved);
-          const migratedTasks = (parsed.tasks || initialTasks).map(t => {
+          const migratedTasks = (parsed.tasks || []).map(t => {
             if (!t.photos && t.photo) {
               t.photos = [t.photo];
             } else if (!t.photos) {
@@ -992,7 +946,6 @@
             categories: parsed.categories || initialCategories,
             employees: parsed.employees || initialEmployees,
             tasks: migratedTasks,
-            // บังคับใช้ DEFAULT_WEBHOOK_URL หากในเครื่องยังเป็นค่าว่างหรือไม่ตรงกับ Webhook ปัจจุบัน
             webhookUrl: DEFAULT_WEBHOOK_URL || parsed.webhookUrl,
             calendarViewDate: new Date(),
             calendarSelectedDate: getTodayDate()
@@ -1005,7 +958,7 @@
         locations: JSON.parse(JSON.stringify(initialLocations)),
         categories: JSON.parse(JSON.stringify(initialCategories)),
         employees: JSON.parse(JSON.stringify(initialEmployees)),
-        tasks: JSON.parse(JSON.stringify(initialTasks)),
+        tasks: [],
         webhookUrl: DEFAULT_WEBHOOK_URL,
         calendarViewDate: new Date(),
         calendarSelectedDate: getTodayDate()
@@ -1013,7 +966,6 @@
     }
 
     let state = loadSavedState();
-    // บังคับกำหนดค่า Webhook ให้เป็น URL กลางเสมอ
     if (DEFAULT_WEBHOOK_URL) {
       state.webhookUrl = DEFAULT_WEBHOOK_URL;
     }
@@ -1107,24 +1059,44 @@
     }
 
     // --- Helper Functions ---
-    function getEmployee(id) {
-      return state.employees.find(e => e.id === id) || { name: 'ไม่ระบุชื่อ', code: '-', role: '-', avatar: null };
+    function getEmployee(id, fallbackName = '', fallbackCode = '') {
+      const found = state.employees.find(e => e.id === id || e.name === fallbackName || e.code === fallbackCode);
+      if (found) return found;
+      return { 
+        name: fallbackName || 'ไม่ระบุชื่อ', 
+        code: fallbackCode || '-', 
+        role: '-', 
+        avatar: null 
+      };
     }
 
     function renderEmployeeAvatarHTML(emp, sizeClass = "w-9 h-9 text-xs") {
       if (emp && emp.avatar) {
         return `<img src="${emp.avatar}" alt="${emp.name}" class="${sizeClass} rounded-full object-cover border border-slate-200 shadow-xs flex-shrink-0">`;
       }
-      const initials = emp && emp.name ? emp.name.substring(0, 2) : 'EM';
+      const initials = emp && emp.name && emp.name !== 'ไม่ระบุชื่อ' ? emp.name.substring(0, 2) : 'EM';
       return `<div class="${sizeClass} rounded-full bg-gradient-to-tr from-indigo-500 to-indigo-700 text-white flex items-center justify-center font-bold flex-shrink-0 shadow-xs">${initials}</div>`;
     }
 
-    function getLocation(id) {
-      return state.locations.find(l => l.id === id) || { name: 'ไม่ระบุสถานที่', address: '-', type: 'In-house', color: 'blue' };
+    function getLocation(id, fallbackName = '') {
+      const found = state.locations.find(l => l.id === id || l.name === fallbackName);
+      if (found) return found;
+      return { 
+        name: fallbackName || 'ไม่ระบุสถานที่', 
+        address: '-', 
+        type: 'In-house', 
+        color: 'blue' 
+      };
     }
 
-    function getCategory(id) {
-      return state.categories.find(c => c.id === id) || { name: 'ทั่วไป', icon: 'fa-tags', color: 'slate' };
+    function getCategory(id, fallbackName = '') {
+      const found = state.categories.find(c => c.id === id || c.name === fallbackName);
+      if (found) return found;
+      return { 
+        name: fallbackName || 'ทั่วไป', 
+        icon: 'fa-tags', 
+        color: 'slate' 
+      };
     }
 
     function getColorBadgeClasses(color) {
@@ -1932,9 +1904,9 @@
       filtered.sort((a, b) => new Date(b.timestamp || b.date) - new Date(a.timestamp || a.date));
 
       filtered.forEach(task => {
-        const emp = getEmployee(task.employeeId);
-        const loc = getLocation(task.locationId);
-        const cat = getCategory(task.categoryId);
+        const emp = getEmployee(task.employeeId, task.employeeName, task.employeeCode);
+        const loc = getLocation(task.locationId, task.location);
+        const cat = getCategory(task.categoryId, task.category);
         const locClasses = getLocationColorClasses(loc.color);
         const catClasses = getColorBadgeClasses(cat.color);
 
@@ -1942,6 +1914,8 @@
         if (task.teamMemberIds && task.teamMemberIds.length > 0) {
           const names = task.teamMemberIds.map(tid => getEmployee(tid).name).join(', ');
           teamNames = `<div class="text-[10px] text-indigo-600 font-medium mt-0.5 line-clamp-1"><i class="fa-solid fa-users mr-1"></i>ทีม: ${names}</div>`;
+        } else if (task.teamMembers && task.teamMembers !== '-') {
+          teamNames = `<div class="text-[10px] text-indigo-600 font-medium mt-0.5 line-clamp-1"><i class="fa-solid fa-users mr-1"></i>ทีม: ${task.teamMembers}</div>`;
         }
 
         const taskPhotos = task.photos || (task.photo ? [task.photo] : []);
@@ -1980,17 +1954,25 @@
             </span>
           </td>
           <td class="p-3.5 max-w-xs">
-            <div class="font-medium text-slate-800 line-clamp-1">${task.title}</div>
+            <div class="font-semibold text-slate-800 text-sm line-clamp-1">${task.title}</div>
             <div class="text-xs text-slate-500 line-clamp-2 mt-0.5">${task.description || '-'}</div>
           </td>
-          <td class="p-3.5 text-center">${photoHtml}</td>
-          <td class="p-3.5 text-center font-semibold text-slate-700">${formatDurationText(task.hours)}</td>
-          <td class="p-3.5 text-center">${getStatusBadge(task.status, task.completedAt)}</td>
+          <td class="p-3.5 text-center whitespace-nowrap">
+            ${photoHtml}
+          </td>
+          <td class="p-3.5 text-center whitespace-nowrap">
+            <span class="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-1 rounded-md">
+              ${formatDurationText(task.hours)}
+            </span>
+          </td>
+          <td class="p-3.5 text-center whitespace-nowrap">
+            ${getStatusBadge(task.status, task.completedAt)}
+          </td>
           <td class="p-3.5 text-center whitespace-nowrap">
             <div class="flex items-center justify-center gap-1">
               ${task.status !== 'Completed' ? `
                 <button onclick="markTaskAsCompleted('${task.id}')" class="px-2 py-1 text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white rounded-lg border border-emerald-200 transition" title="กดเสร็จสิ้นทันที">
-                  <i class="fa-solid fa-check"></i> เสร็จ
+                  <i class="fa-solid fa-check mr-0.5"></i> เสร็จ
                 </button>
               ` : ''}
               <button onclick="editTask('${task.id}')" class="text-slate-400 hover:text-indigo-600 p-1.5 transition" title="แก้ไข">
@@ -2004,40 +1986,45 @@
         `;
         tbody.appendChild(tr);
 
-        // Mobile Responsive Card
+        // Mobile Card Item
         const card = document.createElement('div');
-        card.className = "p-3 bg-white rounded-xl border border-slate-200/80 shadow-xs space-y-2";
+        card.className = "bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs space-y-2.5";
         card.innerHTML = `
           <div class="flex justify-between items-start gap-2">
             <div>
-              <div class="text-xs text-slate-400 font-medium">${formatCompactDate(task.date)} • ${emp.name}</div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-slate-800 text-xs sm:text-sm">${emp.name}</span>
+                <span class="text-[10px] text-slate-400 font-mono">${emp.code}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded border ${catClasses} font-medium"><i class="fa-solid ${cat.icon} mr-1 text-[9px]"></i>${cat.name}</span>
+              </div>
               ${teamNames}
-              <h4 class="font-bold text-slate-800 text-sm mt-0.5">${task.title}</h4>
             </div>
-            <div>${getStatusBadge(task.status, task.completedAt)}</div>
-          </div>
-          <div class="flex flex-wrap gap-1.5 text-[11px]">
-            <span class="px-2 py-0.5 rounded border ${catClasses} font-medium"><i class="fa-solid ${cat.icon} mr-1 text-[9px]"></i>${cat.name}</span>
-            <span class="px-2 py-0.5 rounded border ${locClasses} font-medium"><i class="fa-solid fa-location-dot mr-1 text-[9px]"></i>${loc.name}</span>
-            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium"><i class="fa-regular fa-clock mr-1"></i>${formatDurationText(task.hours)}</span>
-          </div>
-          ${task.description ? `<p class="text-xs text-slate-500 bg-slate-50 p-2 rounded-lg">${task.description}</p>` : ''}
-          <div class="flex items-center justify-between pt-1 border-t border-slate-100">
-            <div>
-              ${taskPhotos.length > 0 ? `<button onclick='openGalleryLightbox(${JSON.stringify(taskPhotos).replace(/'/g, "\\'")}, 0, "${task.title.replace(/"/g, '&quot;')}")' class="text-xs text-indigo-600 font-medium flex items-center gap-1"><i class="fa-regular fa-image"></i> รูปถ่าย (${taskPhotos.length})</button>` : '<span class="text-[11px] text-slate-300">ไม่มีรูป</span>'}
+            <div class="flex-shrink-0 text-right">
+              ${getStatusBadge(task.status, task.completedAt)}
             </div>
-            <div class="flex items-center gap-2">
-              ${task.status !== 'Completed' ? `
-                <button onclick="markTaskAsCompleted('${task.id}')" class="px-2 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200">
-                  <i class="fa-solid fa-check"></i> เสร็จ
+          </div>
+
+          <div class="text-xs text-slate-700 font-semibold">${task.title}</div>
+          ${task.description ? `<p class="text-[11px] text-slate-500 line-clamp-2">${task.description}</p>` : ''}
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-500">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded border ${locClasses} text-[10px]"><i class="fa-solid fa-location-dot mr-1"></i>${loc.name}</span>
+              <span class="bg-slate-100 px-2 py-0.5 rounded text-[10px] font-medium text-slate-700"><i class="fa-regular fa-clock mr-1"></i>${formatDurationText(task.hours)}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${taskPhotos.length > 0 ? `
+                <button onclick='openGalleryLightbox(${JSON.stringify(taskPhotos).replace(/'/g, "\\'")}, 0, "${task.title.replace(/"/g, '&quot;')}")' class="px-2 py-1 text-[11px] bg-slate-100 text-slate-700 rounded-lg flex items-center gap-1">
+                  <i class="fa-regular fa-image text-indigo-600"></i> ${taskPhotos.length}
                 </button>
               ` : ''}
-              <button onclick="editTask('${task.id}')" class="text-slate-400 hover:text-indigo-600 p-1 text-xs">
-                <i class="fa-solid fa-pen-to-square"></i> แก้ไข
-              </button>
-              <button onclick="deleteTask('${task.id}')" class="text-slate-400 hover:text-rose-600 p-1 text-xs">
-                <i class="fa-solid fa-trash-can"></i> ลบ
-              </button>
+              ${task.status !== 'Completed' ? `
+                <button onclick="markTaskAsCompleted('${task.id}')" class="px-2 py-1 text-[11px] font-medium bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200">
+                  <i class="fa-solid fa-check"></i>
+                </button>
+              ` : ''}
+              <button onclick="editTask('${task.id}')" class="p-1 text-slate-400 hover:text-indigo-600"><i class="fa-solid fa-pen-to-square"></i></button>
+              <button onclick="deleteTask('${task.id}')" class="p-1 text-slate-400 hover:text-rose-600"><i class="fa-solid fa-trash-can"></i></button>
             </div>
           </div>
         `;
@@ -2613,12 +2600,22 @@
             }
 
             if (data.tasks && Array.isArray(data.tasks)) {
-              const remoteMap = new Map(data.tasks.map(t => [t.id, t]));
-              state.tasks.forEach(lt => {
-                if (!remoteMap.has(lt.id)) remoteMap.set(lt.id, lt);
-              });
+              // ยึดข้อมูลจาก Google Sheet เป็นหลัก เพื่อให้ทุกเครื่องตรงกัน 100% ไม่ค้างงานจำลองเดิม
+              state.tasks = data.tasks.map(t => {
+                // แมปพนักงานตามรหัสหรือชื่อ หากไม่มี ID ผูกมา
+                const matchedEmp = state.employees.find(e => e.code === t.employeeCode || e.name === t.employeeName);
+                if (matchedEmp) {
+                  t.employeeId = matchedEmp.id;
+                }
+                const matchedLoc = state.locations.find(l => l.name === t.location);
+                if (matchedLoc) {
+                  t.locationId = matchedLoc.id;
+                }
+                const matchedCat = state.categories.find(c => c.name === t.category);
+                if (matchedCat) {
+                  t.categoryId = matchedCat.id;
+                }
 
-              state.tasks = Array.from(remoteMap.values()).map(t => {
                 if (!t.photos && t.photo) t.photos = [t.photo];
                 else if (!t.photos) t.photos = [];
                 if (!t.teamMemberIds) t.teamMemberIds = [];
