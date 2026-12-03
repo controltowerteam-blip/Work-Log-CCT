@@ -2806,13 +2806,15 @@
     function syncTaskToGoogleSheet(task) {
       if (!state.webhookUrl) return;
 
-      const emp = getEmployee(task.employeeId);
-      const loc = getLocation(task.locationId);
-      const cat = getCategory(task.categoryId);
+      const emp = getEmployee(task.employeeId, task.employeeName, task.employeeCode);
+      const loc = getLocation(task.locationId, task.location);
+      const cat = getCategory(task.categoryId, task.category);
 
       let teamStr = '';
       if (task.teamMemberIds && task.teamMemberIds.length > 0) {
         teamStr = task.teamMemberIds.map(tid => getEmployee(tid).name).join(', ');
+      } else if (task.teamMembers && task.teamMembers !== '-') {
+        teamStr = task.teamMembers;
       }
 
       updateSyncIndicator('syncing');
@@ -2822,11 +2824,11 @@
       const payload = {
         action: 'saveTask',
         id: task.id,
-        timestamp: task.timestamp,
+        timestamp: task.timestamp || new Date().toISOString(),
         date: task.date,
         employeeCode: emp.code,
         employeeName: emp.name,
-        teamMembers: teamStr,
+        teamMembers: teamStr || '-',
         location: loc.name,
         category: cat.name,
         title: task.title,
@@ -2842,13 +2844,21 @@
 
       fetch(state.webhookUrl, {
         method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
-      }).then(() => {
-        setTimeout(() => updateSyncIndicator(), 1500);
-      }).catch(err => {
-        console.error("Webhook error:", err);
+      })
+      .then(res => res.json().catch(() => ({ status: 'success' })))
+      .then(resp => {
+        // หากฝั่ง Apps Script ส่ง URL รูปจริงกลับมา ให้อัปเดตเก็บแทน Base64 เพื่อประหยัดพื้นที่
+        if (resp && resp.photoUrls && resp.photoUrls.length > 0) {
+          task.photos = resp.photoUrls;
+          task.photo = resp.photoUrls[0];
+          persistState();
+        }
+        setTimeout(() => updateSyncIndicator(), 1000);
+      })
+      .catch(err => {
+        console.warn("Task sync warning:", err);
         updateSyncIndicator();
       });
     }
@@ -2879,53 +2889,103 @@
           updateSyncIndicator();
 
           if (data && data.status === 'success') {
+            // 1. ผสาน Config Master Data (พนักงาน / สถานที่ / ประเภทงาน) แบบสองทาง (Merge)
             if (data.config) {
-              if (data.config.employees && data.config.employees.length > 0) state.employees = data.config.employees;
-              if (data.config.locations && data.config.locations.length > 0) state.locations = data.config.locations;
-              if (data.config.categories && data.config.categories.length > 0) state.categories = data.config.categories;
+              if (data.config.employees && Array.isArray(data.config.employees) && data.config.employees.length > 0) {
+                const empMap = new Map();
+                // นำเข้าของชีต
+                data.config.employees.forEach(em => empMap.set(em.id || em.code, em));
+                // หากในเครื่องมีพนักงานที่เพิ่งเพิ่มแต่ยังไม่ไปชีต ให้คงไว้
+                state.employees.forEach(em => {
+                  if (!empMap.has(em.id) && !empMap.has(em.code)) {
+                    empMap.set(em.id, em);
+                  }
+                });
+                state.employees = Array.from(empMap.values());
+              }
+
+              if (data.config.locations && Array.isArray(data.config.locations) && data.config.locations.length > 0) {
+                const locMap = new Map();
+                data.config.locations.forEach(l => locMap.set(l.id || l.name, l));
+                state.locations.forEach(l => {
+                  if (!locMap.has(l.id) && !locMap.has(l.name)) {
+                    locMap.set(l.id, l);
+                  }
+                });
+                state.locations = Array.from(locMap.values());
+              }
+
+              if (data.config.categories && Array.isArray(data.config.categories) && data.config.categories.length > 0) {
+                const catMap = new Map();
+                data.config.categories.forEach(c => catMap.set(c.id || c.name, c));
+                state.categories.forEach(c => {
+                  if (!catMap.has(c.id) && !catMap.has(c.name)) {
+                    catMap.set(c.id, c);
+                  }
+                });
+                state.categories = Array.from(catMap.values());
+              }
             }
 
+            // 2. ผสาน Tasks (Two-Way Smart Merge ข้ามเครื่อง)
             if (data.tasks && Array.isArray(data.tasks)) {
-              // ยึดข้อมูลจาก Google Sheet เป็นหลัก เพื่อให้ทุกเครื่องตรงกัน 100% ไม่ค้างงานจำลองเดิม
-              // และทำการ Merge รูปภาพจาก LocalStorage ไม่ให้รูปที่เพิ่งบันทึกหายไป
-              const existingTasksMap = new Map();
-              state.tasks.forEach(t => existingTasksMap.set(t.id, t));
+              const localMap = new Map();
+              state.tasks.forEach(t => localMap.set(t.id, t));
 
-              state.tasks = data.tasks.map(t => {
-                // แมปพนักงานตามรหัสหรือชื่อ หากไม่มี ID ผูกมา
-                const matchedEmp = state.employees.find(e => e.code === t.employeeCode || e.name === t.employeeName);
-                if (matchedEmp) {
-                  t.employeeId = matchedEmp.id;
-                }
-                const matchedLoc = state.locations.find(l => l.name === t.location);
-                if (matchedLoc) {
-                  t.locationId = matchedLoc.id;
-                }
-                const matchedCat = state.categories.find(c => c.name === t.category);
-                if (matchedCat) {
-                  t.categoryId = matchedCat.id;
-                }
+              const mergedTasks = [];
+              const sheetTaskIds = new Set();
 
-                // ดึงรูปภาพที่มีอยู่ในเครื่องไว้ก่อนหน้าหากใน Sheet ยังเป็นแค่ข้อความนับจำนวน
-                const localTask = existingTasksMap.get(t.id);
-                if (localTask && localTask.photos && localTask.photos.length > 0) {
-                  t.photos = localTask.photos;
-                } else if (t.photos && Array.isArray(t.photos) && t.photos.length > 0) {
-                  t.photos = t.photos;
-                } else if (t.photo && t.photo !== '-' && !String(t.photo).includes('[แนบรูป')) {
-                  t.photos = [t.photo];
-                } else {
-                  t.photos = [];
+              data.tasks.forEach(remoteTask => {
+                sheetTaskIds.add(remoteTask.id);
+                const localTask = localMap.get(remoteTask.id);
+
+                // จับคู่ Employee ID
+                const matchedEmp = state.employees.find(e => e.code === remoteTask.employeeCode || e.name === remoteTask.employeeName);
+                if (matchedEmp) remoteTask.employeeId = matchedEmp.id;
+
+                // จับคู่ Location ID
+                const matchedLoc = state.locations.find(l => l.name === remoteTask.location);
+                if (matchedLoc) remoteTask.locationId = matchedLoc.id;
+
+                // จับคู่ Category ID
+                const matchedCat = state.categories.find(c => c.name === remoteTask.category);
+                if (matchedCat) remoteTask.categoryId = matchedCat.id;
+
+                // เก็บรูปภาพ: ถ้าเครื่องนี้มีรูป Base64 เต็มอยู่ และ Sheet ยังไม่มี URL รูปภาพ ให้คงรูปในเครื่องไว้
+                if (localTask && localTask.photos && localTask.photos.length > 0 && (!remoteTask.photos || remoteTask.photos.length === 0)) {
+                  remoteTask.photos = localTask.photos;
+                  remoteTask.photo = localTask.photos[0];
                 }
 
-                if (!t.teamMemberIds) t.teamMemberIds = [];
-                return t;
+                if (!remoteTask.teamMemberIds) remoteTask.teamMemberIds = [];
+
+                // เปรียบเทียบสถานะ: ถ้าในเครื่องเพิ่งกดเสร็จสิ้นล่าสุดกว่า ให้คงสถานะเสร็จไว้
+                if (localTask && localTask.status === 'Completed' && remoteTask.status !== 'Completed') {
+                  remoteTask.status = localTask.status;
+                  remoteTask.completedAt = localTask.completedAt;
+                }
+
+                mergedTasks.push(remoteTask);
               });
+
+              // หากมีงานที่เพิ่งบันทึกในเครื่องนี้ แต่เน็ตเพิ่งต่อหรือชีตยังไม่เสร็จ (ไม่เกิน 1 ชั่วโมง) ให้คงไว้ ไม่ให้งานหาย
+              state.tasks.forEach(localT => {
+                if (!sheetTaskIds.has(localT.id)) {
+                  const taskAgeMinutes = (Date.now() - new Date(localT.timestamp || localT.date).getTime()) / (1000 * 60);
+                  if (taskAgeMinutes < 60) {
+                    mergedTasks.unshift(localT);
+                  }
+                }
+              });
+
+              state.tasks = mergedTasks;
             }
 
             persistState();
             renderCalendar();
             renderTasks();
+            renderAdminSections();
+
             if (isManual) showToast('ซิงค์ข้อมูลกับ Google Sheet เรียบร้อยแล้ว');
           }
         })
@@ -3043,6 +3103,13 @@
       // ดึงข้อมูลอัตโนมัติทันทีที่เปิดเว็บขึ้นมา (ข้ามเครื่อง)
       if (state.webhookUrl) {
         fetchTasksFromGoogleSheet(false);
+
+        // ระบบ Auto-polling ตรวจสอบข้อมูลใหม่จาก Google Sheets ทุกๆ 30 วินาทีโดยอัตโนมัติ
+        setInterval(() => {
+          if (state.webhookUrl && !document.hidden) {
+            fetchTasksFromGoogleSheet(false);
+          }
+        }, 30000);
       }
     };
   </script>
