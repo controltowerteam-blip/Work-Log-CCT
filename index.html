@@ -2694,40 +2694,19 @@
       }
     }
 
-    // --- GOOGLE SHEETS SYNC WITH TEAM & MULTI-PHOTO SUPPORT ---
-    function syncTaskToGoogleSheet(task) {
+    // ฟังก์ชันซิงค์การตั้งค่าพนักงาน สถานที่ และประเภทงานขึ้น Google Sheet
+    function syncConfigToGoogleSheet() {
       if (!state.webhookUrl) return;
-
-      const emp = getEmployee(task.employeeId);
-      const loc = getLocation(task.locationId);
-      const cat = getCategory(task.categoryId);
-
-      let teamStr = '';
-      if (task.teamMemberIds && task.teamMemberIds.length > 0) {
-        teamStr = task.teamMemberIds.map(tid => getEmployee(tid).name).join(', ');
-      }
 
       updateSyncIndicator('syncing');
 
-      const taskPhotos = task.photos || (task.photo ? [task.photo] : []);
-
       const payload = {
-        id: task.id,
-        timestamp: task.timestamp,
-        date: task.date,
-        employeeCode: emp.code,
-        employeeName: emp.name,
-        teamMembers: teamStr,
-        location: loc.name,
-        category: cat.name,
-        title: task.title,
-        description: task.description || '',
-        hours: task.hours,
-        durationText: formatDurationText(task.hours),
-        status: task.status,
-        completedAt: task.completedAt ? formatDateTimeThai(task.completedAt) : '-',
-        photosCount: taskPhotos.length,
-        photo: taskPhotos.length > 0 ? `[แนบรูปแล้ว ${taskPhotos.length} รูป]` : '-'
+        action: 'syncConfig',
+        config: {
+          employees: state.employees,
+          locations: state.locations,
+          categories: state.categories
+        }
       };
 
       fetch(state.webhookUrl, {
@@ -2738,7 +2717,7 @@
       }).then(() => {
         setTimeout(() => updateSyncIndicator(), 1500);
       }).catch(err => {
-        console.error("Webhook error:", err);
+        console.error("Config sync error:", err);
         updateSyncIndicator();
       });
     }
