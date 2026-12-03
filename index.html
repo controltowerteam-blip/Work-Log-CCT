@@ -1988,18 +1988,39 @@
             const title = document.getElementById('taskTitle').value.trim();
             const description = document.getElementById('taskDescription').value.trim();
 
+            // ดึงข้อมูล Master Entity ชุดใหม่ที่เลือก
+            const emp = getEmployee(employeeId);
+            const loc = getLocation(locationId);
+            const cat = getCategory(categoryId);
+
             const existingIndex = state.tasks.findIndex(t => t.id === taskId);
+            const prevTask = existingIndex > -1 ? state.tasks[existingIndex] : null;
+
+            // ตรวจสอบ Completed Time
+            let completedAt = null;
+            if (status === 'Completed') {
+                completedAt = (prevTask && prevTask.status === 'Completed' && prevTask.completedAt) 
+                    ? prevTask.completedAt 
+                    : new Date().toISOString();
+            }
+
             const taskObj = {
                 id: taskId,
-                timestamp: new Date().toISOString(),
+                timestamp: prevTask ? prevTask.timestamp : new Date().toISOString(),
                 date: normalizeDateToYMD(taskDate),
-                employeeId: employeeId,
+                employeeId: emp.id,
+                employeeCode: emp.code,
+                employeeName: emp.name,
                 teamMemberIds: [...state.tempSelectedTeamMemberIds],
-                locationId: locationId,
-                categoryId: categoryId,
+                locationId: loc.id,
+                location: loc.name,
+                categoryId: cat.id,
+                category: cat.name,
                 hours: hours,
                 minutes: minutes,
                 status: status,
+                completedAt: completedAt,
+                durationText: `${hours} ชม. ${minutes ? minutes + ' นาที' : ''}`,
                 title: title,
                 description: description,
                 photos: [...state.tempTaskPhotos],
