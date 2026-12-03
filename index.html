@@ -2817,12 +2817,15 @@
 
       fetch(state.webhookUrl, {
         method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
-      }).then(() => {
-        setTimeout(() => updateSyncIndicator(), 1500);
-      }).catch(err => {
+      })
+      .then(res => res.json().catch(() => ({ status: 'success' })))
+      .then(resp => {
+        updateSyncIndicator();
+        console.log("Config synced successfully:", resp);
+      })
+      .catch(err => {
         console.error("Config sync error:", err);
         updateSyncIndicator();
       });
@@ -2915,18 +2918,53 @@
           updateSyncIndicator();
 
           if (data && data.status === 'success') {
-            // 1. ซิงค์ Master Config จาก Google Sheets ลงเครื่อง (ให้ตรงกันทุกเครื่อง)
+            // 1. ซิงค์และผสาน Master Config (Two-Way Merge ไม่ให้ใครหาย)
             if (data.config) {
-              if (data.config.employees && Array.isArray(data.config.employees) && data.config.employees.length > 0) {
-                state.employees = data.config.employees;
+              // 1.1 ผสานรายชื่อพนักงาน (Employees Merge by Code)
+              if (data.config.employees && Array.isArray(data.config.employees)) {
+                const empMap = new Map();
+                // นำพนักงานในเครื่องใส่ Map ก่อน
+                state.employees.forEach(em => {
+                  if (em.code) empMap.set(em.code.trim().toUpperCase(), em);
+                });
+                // ผสานพนักงานจาก Google Sheet เข้ามา
+                data.config.employees.forEach(remoteEm => {
+                  if (remoteEm.code) {
+                    const key = remoteEm.code.trim().toUpperCase();
+                    if (!empMap.has(key)) {
+                      empMap.set(key, remoteEm);
+                    } else {
+                      // รวมข้อมูลถ้าอันไหนมี avatar หรือสถานที่ชัดเจนกว่า
+                      const localEm = empMap.get(key);
+                      empMap.set(key, { ...localEm, ...remoteEm, avatar: localEm.avatar || remoteEm.avatar });
+                    }
+                  }
+                });
+                state.employees = Array.from(empMap.values());
               }
 
-              if (data.config.locations && Array.isArray(data.config.locations) && data.config.locations.length > 0) {
-                state.locations = data.config.locations;
+              // 1.2 ผสานสถานที่ (Locations Merge by Name)
+              if (data.config.locations && Array.isArray(data.config.locations)) {
+                const locMap = new Map();
+                state.locations.forEach(l => locMap.set(l.name.trim(), l));
+                data.config.locations.forEach(remoteLoc => {
+                  if (remoteLoc.name && !locMap.has(remoteLoc.name.trim())) {
+                    locMap.set(remoteLoc.name.trim(), remoteLoc);
+                  }
+                });
+                state.locations = Array.from(locMap.values());
               }
 
-              if (data.config.categories && Array.isArray(data.config.categories) && data.config.categories.length > 0) {
-                state.categories = data.config.categories;
+              // 1.3 ผสานประเภทงาน (Categories Merge by Name)
+              if (data.config.categories && Array.isArray(data.config.categories)) {
+                const catMap = new Map();
+                state.categories.forEach(c => catMap.set(c.name.trim(), c));
+                data.config.categories.forEach(remoteCat => {
+                  if (remoteCat.name && !catMap.has(remoteCat.name.trim())) {
+                    catMap.set(remoteCat.name.trim(), remoteCat);
+                  }
+                });
+                state.categories = Array.from(catMap.values());
               }
             }
 
@@ -2943,7 +2981,7 @@
                 const localTask = localMap.get(remoteTask.id);
 
                 // จับคู่ Employee ID
-                const matchedEmp = state.employees.find(e => e.code === remoteTask.employeeCode || e.name === remoteTask.employeeName);
+                const matchedEmp = state.employees.find(e => (e.code && e.code === remoteTask.employeeCode) || (e.name && e.name === remoteTask.employeeName));
                 if (matchedEmp) remoteTask.employeeId = matchedEmp.id;
 
                 // จับคู่ Location ID
