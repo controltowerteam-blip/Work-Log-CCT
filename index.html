@@ -1427,13 +1427,17 @@
         const locClasses = getLocationColorClasses(loc.color);
         const catClasses = getColorBadgeClasses(cat.color);
 
-        let teamNames = '';
-        if (task.teamMemberIds && task.teamMemberIds.length > 0) {
-          const names = task.teamMemberIds.map(tid => getEmployee(tid).name).join(', ');
-          teamNames = `<span class="text-[10px] text-indigo-600 font-medium ml-1"><i class="fa-solid fa-users mr-0.5"></i>+${task.teamMemberIds.length} คน</span>`;
-        } else if (task.teamMembers && task.teamMembers !== '-') {
-          teamNames = `<span class="text-[10px] text-indigo-600 font-medium ml-1"><i class="fa-solid fa-users mr-0.5"></i>${task.teamMembers}</span>`;
+        // นับจำนวนทีมงานผู้ร่วมงาน เพื่อแสดงเฉพาะตัวเลขด้านนอก
+        let teamCount = 0;
+        if (task.teamMemberIds && Array.isArray(task.teamMemberIds) && task.teamMemberIds.length > 0) {
+          teamCount = task.teamMemberIds.length;
+        } else if (task.teamMembers && task.teamMembers !== '-' && !task.teamMembers.includes('ไม่ระบุ')) {
+          teamCount = task.teamMembers.split(',').filter(Boolean).length;
         }
+
+        const teamBadgeOuter = teamCount > 0 
+          ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-semibold border border-indigo-200" title="มีผู้ร่วมงาน ${teamCount} คน"><i class="fa-solid fa-users text-[9px]"></i> +${teamCount}</span>` 
+          : '';
 
         const taskPhotos = task.photos || (task.photo ? [task.photo] : []);
         const item = document.createElement('div');
@@ -1442,7 +1446,7 @@
           <div class="space-y-1">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="font-bold text-slate-800 text-xs sm:text-sm">${emp.name}</span>
-              ${teamNames}
+              ${teamBadgeOuter}
               <span class="text-[10px] px-2 py-0.5 rounded border ${catClasses} font-medium">${renderCategoryIconHTML(cat.icon, 'mr-1 text-[9px]')}${cat.name}</span>
               <span class="text-[10px] px-2 py-0.5 rounded border ${locClasses} font-medium"><i class="fa-solid fa-location-dot mr-1 text-[9px]"></i>${loc.name}</span>
               <span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium"><i class="fa-regular fa-clock mr-1"></i>${formatDurationText(task.hours)}</span>
@@ -2061,13 +2065,17 @@
         const locClasses = getLocationColorClasses(loc.color);
         const catClasses = getColorBadgeClasses(cat.color);
 
-        let teamNames = '';
-        if (task.teamMemberIds && task.teamMemberIds.length > 0) {
-          const names = task.teamMemberIds.map(tid => getEmployee(tid).name).join(', ');
-          teamNames = `<div class="text-[10px] text-indigo-600 font-medium mt-0.5 line-clamp-1"><i class="fa-solid fa-users mr-1"></i>ทีม: ${names}</div>`;
-        } else if (task.teamMembers && task.teamMembers !== '-') {
-          teamNames = `<div class="text-[10px] text-indigo-600 font-medium mt-0.5 line-clamp-1"><i class="fa-solid fa-users mr-1"></i>ทีม: ${task.teamMembers}</div>`;
+        // นับจำนวนทีมงานเพื่อแสดงเฉพาะตัวเลขด้านนอก ไม่ให้แสดงข้อความ "ทีม: ไม่ระบุชื่อ"
+        let teamCount = 0;
+        if (task.teamMemberIds && Array.isArray(task.teamMemberIds) && task.teamMemberIds.length > 0) {
+          teamCount = task.teamMemberIds.length;
+        } else if (task.teamMembers && task.teamMembers !== '-' && !task.teamMembers.includes('ไม่ระบุ')) {
+          teamCount = task.teamMembers.split(',').filter(Boolean).length;
         }
+
+        const teamBadgeOuter = teamCount > 0 
+          ? `<div class="mt-0.5"><span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold border border-indigo-200"><i class="fa-solid fa-users text-[9px]"></i> +${teamCount} คน</span></div>` 
+          : '';
 
         const taskPhotos = task.photos || (task.photo ? [task.photo] : []);
         let photoHtml = '<span class="text-xs text-slate-300">-</span>';
@@ -2092,7 +2100,7 @@
           <td class="p-3.5">
             <div class="font-semibold text-slate-800">${emp.name}</div>
             <div class="text-[11px] text-slate-400 font-mono">${emp.code}</div>
-            ${teamNames}
+            ${teamBadgeOuter}
           </td>
           <td class="p-3.5">
             <span class="text-xs px-2.5 py-1 rounded-lg border ${locClasses} font-medium inline-flex items-center gap-1">
@@ -2149,9 +2157,9 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-bold text-slate-800 text-xs sm:text-sm">${emp.name}</span>
                 <span class="text-[10px] text-slate-400 font-mono">${emp.code}</span>
+                ${teamBadgeOuter}
                 <span class="text-[10px] px-2 py-0.5 rounded border ${catClasses} font-medium">${renderCategoryIconHTML(cat.icon, 'mr-1 text-[9px]')}${cat.name}</span>
               </div>
-              ${teamNames}
             </div>
             <div class="flex-shrink-0 text-right">
               ${getStatusBadge(task.status, task.completedAt)}
@@ -2189,7 +2197,7 @@
       });
     }
 
-    // --- VIEW TASK DETAIL MODAL LOGIC ---
+    // --- VIEW TASK DETAIL MODAL LOGIC (ด้านใน: แสดงรายชื่อผู้ร่วมงานทุกคนอย่างละเอียด) ---
     function viewTaskDetail(id) {
       const task = state.tasks.find(t => t.id === id);
       if (!task) return;
@@ -2216,7 +2224,7 @@
       document.getElementById('viewTaskTitle').innerText = task.title;
       document.getElementById('viewTaskDesc').innerText = task.description || 'ไม่มีการระบุรายละเอียดเพิ่มเติม';
 
-      // Personnel
+      // Personnel - Main Employee
       document.getElementById('viewTaskMainEmployee').innerHTML = `
         ${renderEmployeeAvatarHTML(emp, "w-9 h-9 text-xs")}
         <div>
@@ -2225,20 +2233,38 @@
         </div>
       `;
 
+      // Personnel - Team Members (แก้ปัญหาไม่ให้แสดงคำว่า "ไม่ระบุชื่อ" และแสดงข้อมูลครบ)
       const teamContainer = document.getElementById('viewTaskTeamMembers');
-      if (task.teamMemberIds && task.teamMemberIds.length > 0) {
+      
+      let memberNames = [];
+      if (task.teamMemberIds && Array.isArray(task.teamMemberIds) && task.teamMemberIds.length > 0) {
+        memberNames = task.teamMemberIds.map(tid => {
+          const memberObj = getEmployee(tid);
+          return memberObj.name !== 'ไม่ระบุชื่อ' ? memberObj : { name: tid, code: '-', role: 'สมาชิกทีม', avatar: null };
+        });
+      } else if (task.teamMembers && task.teamMembers !== '-' && !task.teamMembers.includes('ไม่ระบุ')) {
+        memberNames = task.teamMembers.split(',').map(s => s.trim()).filter(Boolean).map(name => {
+          const memberObj = getEmployee(null, name);
+          return memberObj.name !== 'ไม่ระบุชื่อ' ? memberObj : { name: name, code: '-', role: 'สมาชิกทีม', avatar: null };
+        });
+      }
+
+      if (memberNames.length > 0) {
         teamContainer.innerHTML = `
-          <div class="flex flex-wrap gap-1.5 mt-1">
-            ${task.teamMemberIds.map(tid => {
-              const tm = getEmployee(tid);
-              return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs border border-indigo-200 font-medium">${tm.name}</span>`;
-            }).join('')}
+          <div class="flex flex-col gap-1.5 mt-1">
+            ${memberNames.map(tm => `
+              <div class="flex items-center gap-2 p-1.5 rounded-lg bg-indigo-50/60 border border-indigo-100">
+                ${renderEmployeeAvatarHTML(tm, "w-6 h-6 text-[10px]")}
+                <div>
+                  <div class="font-bold text-indigo-900 text-xs">${tm.name}</div>
+                  <div class="text-[10px] text-slate-500 font-mono">${tm.code !== '-' ? tm.code : ''} ${tm.role !== '-' ? '• ' + tm.role : ''}</div>
+                </div>
+              </div>
+            `).join('')}
           </div>
         `;
-      } else if (task.teamMembers && task.teamMembers !== '-') {
-        teamContainer.innerText = task.teamMembers;
       } else {
-        teamContainer.innerText = 'ไม่มีผู้ร่วมงาน (ปฏิบัติงานเดี่ยว)';
+        teamContainer.innerHTML = '<span class="text-xs text-slate-400 font-normal">ไม่มีผู้ร่วมงาน (ปฏิบัติงานเดี่ยว)</span>';
       }
 
       // Photos Gallery
@@ -2889,41 +2915,18 @@
           updateSyncIndicator();
 
           if (data && data.status === 'success') {
-            // 1. ผสาน Config Master Data (พนักงาน / สถานที่ / ประเภทงาน) แบบสองทาง (Merge)
+            // 1. ซิงค์ Master Config จาก Google Sheets ลงเครื่อง (ให้ตรงกันทุกเครื่อง)
             if (data.config) {
               if (data.config.employees && Array.isArray(data.config.employees) && data.config.employees.length > 0) {
-                const empMap = new Map();
-                // นำเข้าของชีต
-                data.config.employees.forEach(em => empMap.set(em.id || em.code, em));
-                // หากในเครื่องมีพนักงานที่เพิ่งเพิ่มแต่ยังไม่ไปชีต ให้คงไว้
-                state.employees.forEach(em => {
-                  if (!empMap.has(em.id) && !empMap.has(em.code)) {
-                    empMap.set(em.id, em);
-                  }
-                });
-                state.employees = Array.from(empMap.values());
+                state.employees = data.config.employees;
               }
 
               if (data.config.locations && Array.isArray(data.config.locations) && data.config.locations.length > 0) {
-                const locMap = new Map();
-                data.config.locations.forEach(l => locMap.set(l.id || l.name, l));
-                state.locations.forEach(l => {
-                  if (!locMap.has(l.id) && !locMap.has(l.name)) {
-                    locMap.set(l.id, l);
-                  }
-                });
-                state.locations = Array.from(locMap.values());
+                state.locations = data.config.locations;
               }
 
               if (data.config.categories && Array.isArray(data.config.categories) && data.config.categories.length > 0) {
-                const catMap = new Map();
-                data.config.categories.forEach(c => catMap.set(c.id || c.name, c));
-                state.categories.forEach(c => {
-                  if (!catMap.has(c.id) && !catMap.has(c.name)) {
-                    catMap.set(c.id, c);
-                  }
-                });
-                state.categories = Array.from(catMap.values());
+                state.categories = data.config.categories;
               }
             }
 
@@ -2958,6 +2961,15 @@
                 }
 
                 if (!remoteTask.teamMemberIds) remoteTask.teamMemberIds = [];
+
+                // แปลง teamMembers ที่เป็นข้อความให้แมปกับ ID ถ้ามี
+                if (remoteTask.teamMemberIds.length === 0 && remoteTask.teamMembers && remoteTask.teamMembers !== '-') {
+                  const names = remoteTask.teamMembers.split(',').map(s => s.trim()).filter(Boolean);
+                  remoteTask.teamMemberIds = names.map(n => {
+                    const found = state.employees.find(e => e.name === n);
+                    return found ? found.id : n;
+                  });
+                }
 
                 // เปรียบเทียบสถานะ: ถ้าในเครื่องเพิ่งกดเสร็จสิ้นล่าสุดกว่า ให้คงสถานะเสร็จไว้
                 if (localTask && localTask.status === 'Completed' && remoteTask.status !== 'Completed') {
