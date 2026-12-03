@@ -1074,13 +1074,21 @@
                             const wholeHours = Math.floor(rawHours);
                             const calcMinutes = Math.round((rawHours - wholeHours) * 60);
 
+                            // ปรับการอ่านรายชื่อทีมงานให้รองรับทั้ง ID, Code, และ Name
+                            let teamArr = [];
+                            if (Array.isArray(t.teamMemberIds)) {
+                                teamArr = t.teamMemberIds;
+                            } else if (t.teamMembers && t.teamMembers !== '-') {
+                                teamArr = String(t.teamMembers).split(',').map(s => s.trim()).filter(Boolean);
+                            }
+
                             return {
                                 ...t,
                                 date: normalizeDateToYMD(t.date),
                                 hours: wholeHours,
                                 minutes: t.minutes !== undefined ? parseInt(t.minutes) : calcMinutes,
                                 totalDecimalHours: rawHours,
-                                teamMemberIds: Array.isArray(t.teamMemberIds) ? t.teamMemberIds : [],
+                                teamMemberIds: teamArr,
                                 photos: Array.isArray(t.photos) ? t.photos : (t.photo && t.photo !== '-' ? [t.photo] : [])
                             };
                         });
@@ -1637,19 +1645,46 @@
             const emp = getEmployee(selectedEmpId);
             const selectedMonth = monthInput.value;
 
-            // ค้นหางานทั้งที่เป็น ผู้รับผิดชอบหลัก หรือ อยู่ในทีมร่วมงาน
+            // ค้นหางานทั้งที่เป็น ผู้รับผิดชอบหลัก หรือ อยู่ในทีมร่วมงาน (รองรับทั้ง ID, Code และ Name)
             const relatedTasks = state.tasks.filter(t => {
                 const isDateMatch = normalizeDateToYMD(t.date).startsWith(selectedMonth);
                 if (!isDateMatch) return false;
-                const isPrimary = (t.employeeId === selectedEmpId || t.employeeCode === emp.code || t.employeeName === emp.name);
-                const isTeamMember = (t.teamMemberIds || []).includes(selectedEmpId);
+
+                // ตรวจสอบว่าเป็นผู้รับผิดชอบหลักหรือไม่
+                const isPrimary = (
+                    t.employeeId === selectedEmpId || 
+                    t.employeeId === emp.code || 
+                    (t.employeeCode && t.employeeCode.toUpperCase() === emp.code.toUpperCase()) || 
+                    (t.employeeName && t.employeeName.trim().toLowerCase() === emp.name.trim().toLowerCase())
+                );
+
+                // ตรวจสอบว่าเป็นผู้ร่วมงาน/ทีมงานหรือไม่
+                const teamList = Array.isArray(t.teamMemberIds) ? t.teamMemberIds : [];
+                const teamText = (t.teamMembers || '') + ' ' + teamList.join(' ');
+                
+                const isTeamMember = teamList.some(item => {
+                    if (!item) return false;
+                    const itemStr = String(item).trim().toLowerCase();
+                    return item === selectedEmpId || 
+                           itemStr === emp.code.toLowerCase() || 
+                           itemStr === emp.name.toLowerCase() ||
+                           itemStr.includes(emp.code.toLowerCase()) ||
+                           itemStr.includes(emp.name.toLowerCase());
+                }) || teamText.toLowerCase().includes(emp.code.toLowerCase()) || (emp.name && teamText.toLowerCase().includes(emp.name.toLowerCase()));
+
                 return isPrimary || isTeamMember;
             });
 
-            const primaryTasks = relatedTasks.filter(t => (t.employeeId === selectedEmpId || t.employeeCode === emp.code || t.employeeName === emp.name));
-            const teamAssignedTasks = relatedTasks.filter(t => !primaryTasks.includes(t));
+            const primaryTasks = relatedTasks.filter(t => {
+                return (
+                    t.employeeId === selectedEmpId || 
+                    t.employeeId === emp.code || 
+                    (t.employeeCode && t.employeeCode.toUpperCase() === emp.code.toUpperCase()) || 
+                    (t.employeeName && t.employeeName.trim().toLowerCase() === emp.name.trim().toLowerCase())
+                );
+            });
 
-            const totalHours = relatedTasks.reduce((sum, t) => sum + (parseFloat(t.hours) || 0), 0);
+            const totalHours = relatedTasks.reduce((sum, t) => sum + (parseFloat(t.totalDecimalHours || t.hours) || 0), 0);
             const completedCount = relatedTasks.filter(t => t.status === 'Completed').length;
 
             container.innerHTML = `
@@ -1687,20 +1722,31 @@
                 <div>
                     <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">บันทึกภารกิจในเดือนนี้ (${relatedTasks.length} งาน)</h4>
                     <div class="space-y-2">
+                        ${relatedTasks.length === 0 ? '<p class="text-xs text-slate-400 py-4 text-center bg-slate-50 rounded-xl">ไม่มีบันทึกภารกิจในเดือนนี้</p>' : ''}
                         ${relatedTasks.map(t => {
-                            const isLead = (t.employeeId === selectedEmpId || t.employeeCode === emp.code);
+                            const isLead = (
+                                t.employeeId === selectedEmpId || 
+                                t.employeeId === emp.code || 
+                                (t.employeeCode && t.employeeCode.toUpperCase() === emp.code.toUpperCase()) || 
+                                (t.employeeName && t.employeeName.trim().toLowerCase() === emp.name.trim().toLowerCase())
+                            );
                             const cat = getCategory(t.categoryId || t.category);
+                            const loc = getLocation(t.locationId || t.location);
                             return `
                                 <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 flex items-center justify-between gap-3 text-xs">
                                     <div class="space-y-0.5">
-                                        <div class="flex items-center gap-2">
+                                        <div class="flex items-center gap-2 flex-wrap">
                                             <span class="font-semibold text-slate-700">${formatDisplayDate(t.date)}</span>
                                             <span class="px-1.5 py-0.5 rounded text-[10px] font-medium border ${getColorBadgeClasses(cat.color)}">${cat.name}</span>
-                                            ${isLead ? '<span class="text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 rounded">หัวหน้างาน</span>' : '<span class="text-[10px] font-semibold text-slate-600 bg-slate-200 px-1.5 rounded">ทีมร่วม</span>'}
+                                            <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-200 text-slate-700">${loc.name}</span>
+                                            ${isLead ? '<span class="text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 rounded">ผู้รับผิดชอบหลัก</span>' : '<span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 rounded border border-emerald-200">ทีมร่วมปฏิบัติงาน</span>'}
                                         </div>
                                         <p class="font-bold text-slate-900">${t.title}</p>
                                     </div>
-                                    <span class="font-semibold text-slate-700">${t.hours} ชม.</span>
+                                    <div class="text-right">
+                                        <span class="font-semibold text-slate-700 block">${t.hours} ชม.</span>
+                                        <span class="text-[10px] ${t.status === 'Completed' ? 'text-emerald-600' : 'text-amber-600'} font-medium">${t.status === 'Completed' ? 'เสร็จสิ้น' : 'กำลังทำ'}</span>
+                                    </div>
                                 </div>
                             `;
                         }).join('')}
