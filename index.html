@@ -2711,16 +2711,42 @@
       });
     }
 
-    function syncConfigToGoogleSheet() {
+    // --- GOOGLE SHEETS SYNC WITH DRIVE PHOTO UPLOAD & LOCAL CACHE ---
+    function syncTaskToGoogleSheet(task) {
       if (!state.webhookUrl) return;
+
+      const emp = getEmployee(task.employeeId);
+      const loc = getLocation(task.locationId);
+      const cat = getCategory(task.categoryId);
+
+      let teamStr = '';
+      if (task.teamMemberIds && task.teamMemberIds.length > 0) {
+        teamStr = task.teamMemberIds.map(tid => getEmployee(tid).name).join(', ');
+      }
+
       updateSyncIndicator('syncing');
+
+      const taskPhotos = task.photos || (task.photo ? [task.photo] : []);
+
       const payload = {
-        action: 'syncConfig',
-        config: {
-          employees: state.employees,
-          locations: state.locations,
-          categories: state.categories
-        }
+        action: 'saveTask',
+        id: task.id,
+        timestamp: task.timestamp,
+        date: task.date,
+        employeeCode: emp.code,
+        employeeName: emp.name,
+        teamMembers: teamStr,
+        location: loc.name,
+        category: cat.name,
+        title: task.title,
+        description: task.description || '',
+        hours: task.hours,
+        durationText: formatDurationText(task.hours),
+        status: task.status,
+        completedAt: task.completedAt ? formatDateTimeThai(task.completedAt) : '-',
+        photosCount: taskPhotos.length,
+        photos: taskPhotos, // ส่งรูปภาพไปเพื่อให้ Apps Script อัปโหลดลง Google Drive
+        photo: taskPhotos.length > 0 ? (taskPhotos[0].startsWith('http') ? taskPhotos[0] : `[แนบรูปแล้ว ${taskPhotos.length} รูป]`) : '-'
       };
 
       fetch(state.webhookUrl, {
@@ -2731,7 +2757,7 @@
       }).then(() => {
         setTimeout(() => updateSyncIndicator(), 1500);
       }).catch(err => {
-        console.warn("Config sync error:", err);
+        console.error("Webhook error:", err);
         updateSyncIndicator();
       });
     }
@@ -2770,6 +2796,10 @@
 
             if (data.tasks && Array.isArray(data.tasks)) {
               // ยึดข้อมูลจาก Google Sheet เป็นหลัก เพื่อให้ทุกเครื่องตรงกัน 100% ไม่ค้างงานจำลองเดิม
+              // และทำการ Merge รูปภาพจาก LocalStorage ไม่ให้รูปที่เพิ่งบันทึกหายไป
+              const existingTasksMap = new Map();
+              state.tasks.forEach(t => existingTasksMap.set(t.id, t));
+
               state.tasks = data.tasks.map(t => {
                 // แมปพนักงานตามรหัสหรือชื่อ หากไม่มี ID ผูกมา
                 const matchedEmp = state.employees.find(e => e.code === t.employeeCode || e.name === t.employeeName);
@@ -2785,8 +2815,18 @@
                   t.categoryId = matchedCat.id;
                 }
 
-                if (!t.photos && t.photo) t.photos = [t.photo];
-                else if (!t.photos) t.photos = [];
+                // ดึงรูปภาพที่มีอยู่ในเครื่องไว้ก่อนหน้าหากใน Sheet ยังเป็นแค่ข้อความนับจำนวน
+                const localTask = existingTasksMap.get(t.id);
+                if (localTask && localTask.photos && localTask.photos.length > 0) {
+                  t.photos = localTask.photos;
+                } else if (t.photos && Array.isArray(t.photos) && t.photos.length > 0) {
+                  t.photos = t.photos;
+                } else if (t.photo && t.photo !== '-' && !String(t.photo).includes('[แนบรูป')) {
+                  t.photos = [t.photo];
+                } else {
+                  t.photos = [];
+                }
+
                 if (!t.teamMemberIds) t.teamMemberIds = [];
                 return t;
               });
