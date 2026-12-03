@@ -630,13 +630,19 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">ประเภทสถานที่</label>
-            <select id="locationType" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+            <label class="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
+              <span>ประเภทสถานที่</span>
+              <span class="text-[10px] text-indigo-500 font-normal">พิมพ์เพิ่มเองได้</span>
+            </label>
+            <input list="locationTypeDatalist" id="locationType" placeholder="เลือกหรือพิมพ์ประเภท..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+            <datalist id="locationTypeDatalist">
               <option value="In-house">ภายในบริษัท</option>
               <option value="On-site">ไซต์งานลูกค้า</option>
               <option value="Warehouse">คลังสินค้า</option>
+              <option value="Factory">โรงงานผลิต</option>
+              <option value="Branch">สาขาย่อย</option>
               <option value="Remote">ภายนอก / WFH</option>
-            </select>
+            </datalist>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">แท็กสี</label>
@@ -646,6 +652,7 @@
               <option value="amber">สีส้ม</option>
               <option value="purple">สีม่วง</option>
               <option value="rose">สีแดง</option>
+              <option value="cyan">สีฟ้าคราม</option>
             </select>
           </div>
         </div>
@@ -657,7 +664,7 @@
     </div>
   </div>
 
-  <!-- 3. Category Modal -->
+  <!-- 3. Category Modal (รองรับทั้ง FontAwesome และ Emoji อิสระ) -->
   <div id="categoryModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 modal-backdrop">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
       <div class="p-4 sm:p-5 border-b border-slate-200 flex justify-between items-center bg-slate-50">
@@ -674,30 +681,55 @@
           <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อประเภทงาน *</label>
           <input type="text" id="categoryName" placeholder="เช่น ซ่อมบำรุง, ตรวจเช็ก..." required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">ไอคอน</label>
-            <select id="categoryIcon" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
-              <option value="fa-wrench">ประแจ (Tools)</option>
-              <option value="fa-screwdriver-wrench">เครื่องมือช่าง</option>
-              <option value="fa-circle-check">ตรวจเช็ก (QC)</option>
-              <option value="fa-boxes-stacked">คลัง/พัสดุ</option>
-              <option value="fa-truck">ขนส่ง</option>
-              <option value="fa-file-lines">เอกสาร</option>
-              <option value="fa-headset">บริการลูกค้า</option>
-            </select>
+        
+        <!-- Category Icon with Custom Input & Emoji & Preset -->
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="block text-xs font-semibold text-slate-700">ไอคอน (Icon หรือ Emoji) *</label>
+            <span class="text-[10px] text-slate-400">ใส่ชื่อ FontAwesome หรือพิมพ์ Emoji ได้เลย</span>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">แท็กสี</label>
-            <select id="categoryColor" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
-              <option value="blue">สีน้ำเงิน</option>
-              <option value="emerald">สีเขียว</option>
-              <option value="amber">สีส้ม</option>
-              <option value="purple">สีม่วง</option>
-              <option value="rose">สีแดง</option>
-              <option value="cyan">สีฟ้าคราม</option>
-            </select>
+          <div class="flex items-center gap-2">
+            <div id="categoryIconPreview" class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center text-lg flex-shrink-0">
+              <i class="fa-solid fa-wrench"></i>
+            </div>
+            <input type="text" id="categoryIcon" oninput="updateCategoryIconPreview(this.value)" placeholder="เช่น fa-bolt, fa-car, 🔧, ⚡" required class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
           </div>
+          <!-- Quick Preset Icons Palette -->
+          <div class="mt-2">
+            <span class="text-[11px] text-slate-400 block mb-1">ไอคอนด่วนยอดนิยม (คลิกเพื่อเลือก):</span>
+            <div class="flex flex-wrap gap-1.5 p-2 bg-slate-50 rounded-xl border border-slate-200 max-h-24 overflow-y-auto custom-scrollbar">
+              <button type="button" onclick="selectQuickIcon('fa-wrench')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-wrench"><i class="fa-solid fa-wrench"></i></button>
+              <button type="button" onclick="selectQuickIcon('fa-screwdriver-wrench')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-screwdriver-wrench"><i class="fa-solid fa-screwdriver-wrench"></i></button>
+              <button type="button" onclick="selectQuickIcon('fa-circle-check')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-circle-check"><i class="fa-solid fa-circle-check"></i></button>
+              <button type="button" onclick="selectQuickIcon('fa-boxes-stacked')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-boxes-stacked"><i class="fa-solid fa-boxes-stacked"></i></button>
+              <button type="button" onclick="selectQuickIcon('fa-truck-fast')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-truck-fast"><i class="fa-solid fa-truck-fast"></i></button>
+              <button type="button" onclick="selectQuickIcon('fa-file-lines')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-file-lines"><i class="fa-solid fa-file-lines"></i></button>
+              <button type="button" onclick="selectQuickIcon('fa-bolt')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-bolt"><i class="fa-solid fa-bolt"></i></button>
+              <button type="button" onclick="selectQuickIcon('fa-laptop-code')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-laptop-code"><i class="fa-solid fa-laptop-code"></i></button>
+              <button type="button" onclick="selectQuickIcon('fa-network-wired')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-network-wired"><i class="fa-solid fa-network-wired"></i></button>
+              <button type="button" onclick="selectQuickIcon('fa-headset')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-headset"><i class="fa-solid fa-headset"></i></button>
+              <button type="button" onclick="selectQuickIcon('fa-shield-halved')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-shield-halved"><i class="fa-solid fa-shield-halved"></i></button>
+              <button type="button" onclick="selectQuickIcon('fa-cart-flatbed')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-cart-flatbed"><i class="fa-solid fa-cart-flatbed"></i></button>
+              <button type="button" onclick="selectQuickIcon('fa-gears')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-gears"><i class="fa-solid fa-gears"></i></button>
+              <button type="button" onclick="selectQuickIcon('⚡')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs" title="Emoji">⚡</button>
+              <button type="button" onclick="selectQuickIcon('📦')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs" title="Emoji">📦</button>
+              <button type="button" onclick="selectQuickIcon('🏭')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs" title="Emoji">🏭</button>
+              <button type="button" onclick="selectQuickIcon('🛠️')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs" title="Emoji">🛠️</button>
+              <button type="button" onclick="selectQuickIcon('💻')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs" title="Emoji">💻</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">แท็กสี</label>
+          <select id="categoryColor" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+            <option value="blue">สีน้ำเงิน</option>
+            <option value="emerald">สีเขียว</option>
+            <option value="amber">สีส้ม</option>
+            <option value="purple">สีม่วง</option>
+            <option value="rose">สีแดง</option>
+            <option value="cyan">สีฟ้าคราม</option>
+          </select>
         </div>
         <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
           <button type="button" onclick="closeCategoryModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs">ยกเลิก</button>
@@ -1200,6 +1232,18 @@
       };
     }
 
+    // ฟังก์ชันสร้างการแสดงผลไอคอน (รองรับทั้ง FontAwesome Class เช่น fa-wrench และข้อความ Emoji)
+    function renderCategoryIconHTML(iconStr, extraClass = "") {
+      if (!iconStr) return `<i class="fa-solid fa-tags ${extraClass}"></i>`;
+      const trimmed = iconStr.trim();
+      if (trimmed.startsWith('fa-') || trimmed.startsWith('fas ') || trimmed.startsWith('fa ')) {
+        const cls = trimmed.startsWith('fa-') ? `fa-solid ${trimmed}` : trimmed;
+        return `<i class="${cls} ${extraClass}"></i>`;
+      }
+      // หากไม่ใช่ fa- ให้แสดงเป็น Emoji หรือ Text
+      return `<span class="inline-block ${extraClass}">${trimmed}</span>`;
+    }
+
     function getColorBadgeClasses(color) {
       switch (color) {
         case 'blue': return 'bg-blue-50 text-blue-700 border-blue-200';
@@ -1399,7 +1443,7 @@
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="font-bold text-slate-800 text-xs sm:text-sm">${emp.name}</span>
               ${teamNames}
-              <span class="text-[10px] px-2 py-0.5 rounded border ${catClasses} font-medium"><i class="fa-solid ${cat.icon} mr-1 text-[9px]"></i>${cat.name}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded border ${catClasses} font-medium">${renderCategoryIconHTML(cat.icon, 'mr-1 text-[9px]')}${cat.name}</span>
               <span class="text-[10px] px-2 py-0.5 rounded border ${locClasses} font-medium"><i class="fa-solid fa-location-dot mr-1 text-[9px]"></i>${loc.name}</span>
               <span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium"><i class="fa-regular fa-clock mr-1"></i>${formatDurationText(task.hours)}</span>
             </div>
@@ -2057,7 +2101,7 @@
           </td>
           <td class="p-3.5">
             <span class="text-xs px-2.5 py-1 rounded-lg border ${catClasses} font-medium inline-flex items-center gap-1">
-              <i class="fa-solid ${cat.icon} text-[10px]"></i> ${cat.name}
+              ${renderCategoryIconHTML(cat.icon, 'text-[10px]')} ${cat.name}
             </span>
           </td>
           <td class="p-3.5 max-w-xs">
@@ -2105,7 +2149,7 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-bold text-slate-800 text-xs sm:text-sm">${emp.name}</span>
                 <span class="text-[10px] text-slate-400 font-mono">${emp.code}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded border ${catClasses} font-medium"><i class="fa-solid ${cat.icon} mr-1 text-[9px]"></i>${cat.name}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded border ${catClasses} font-medium">${renderCategoryIconHTML(cat.icon, 'mr-1 text-[9px]')}${cat.name}</span>
               </div>
               ${teamNames}
             </div>
@@ -2160,7 +2204,7 @@
       // Badges
       const catBadge = document.getElementById('viewTaskCategoryBadge');
       catBadge.className = `text-xs px-2.5 py-1 rounded-lg border font-medium ${getColorBadgeClasses(cat.color)}`;
-      catBadge.innerHTML = `<i class="fa-solid ${cat.icon} mr-1"></i>${cat.name}`;
+      catBadge.innerHTML = `${renderCategoryIconHTML(cat.icon, 'mr-1')}${cat.name}`;
 
       const locBadge = document.getElementById('viewTaskLocationBadge');
       locBadge.className = `text-xs px-2.5 py-1 rounded-lg border font-medium ${getLocationColorClasses(loc.color)}`;
@@ -2320,7 +2364,7 @@
           <div class="space-y-1.5 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-xs font-semibold text-slate-400"><i class="fa-regular fa-calendar mr-1"></i>${formatCompactDate(task.date)}</span>
-              <span class="text-[10px] px-2 py-0.5 rounded border ${getColorBadgeClasses(cat.color)}"><i class="fa-solid ${cat.icon} mr-1 text-[9px]"></i>${cat.name}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded border ${getColorBadgeClasses(cat.color)}">${renderCategoryIconHTML(cat.icon, 'mr-1 text-[9px]')}${cat.name}</span>
               <span class="text-[10px] px-2 py-0.5 rounded border ${getLocationColorClasses(loc.color)}"><i class="fa-solid fa-location-dot mr-1 text-[9px]"></i>${loc.name}</span>
               ${getStatusBadge(task.status, task.completedAt)}
               <span class="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full font-medium"><i class="fa-regular fa-clock mr-1"></i>${formatDurationText(task.hours)}</span>
@@ -2374,11 +2418,11 @@
         item.innerHTML = `
           <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg ${getColorBadgeClasses(c.color)} flex items-center justify-center text-xs">
-              <i class="fa-solid ${c.icon}"></i>
+              ${renderCategoryIconHTML(c.icon)}
             </div>
             <div>
               <div class="font-bold text-slate-800 text-xs">${c.name}</div>
-              <div class="text-[10px] text-slate-400">สี: ${c.color}</div>
+              <div class="text-[10px] text-slate-400">ไอคอน: <span class="font-mono text-indigo-600">${c.icon || '-'}</span> • สี: ${c.color}</div>
             </div>
           </div>
           <div class="flex items-center gap-1">
@@ -2438,8 +2482,25 @@
       if (!isEdit) {
         document.getElementById('locationId').value = '';
         document.getElementById('locationForm').reset();
+        document.getElementById('locationType').value = 'In-house';
       }
+      refreshLocationTypeDatalist();
       document.getElementById('locationModal').classList.remove('hidden');
+    }
+
+    function refreshLocationTypeDatalist() {
+      const datalist = document.getElementById('locationTypeDatalist');
+      if (!datalist) return;
+      const baseTypes = ['In-house', 'On-site', 'Warehouse', 'Factory', 'Branch', 'Remote'];
+      const currentCustomTypes = state.locations.map(l => l.type).filter(Boolean);
+      const uniqueTypes = Array.from(new Set([...baseTypes, ...currentCustomTypes]));
+      
+      datalist.innerHTML = '';
+      uniqueTypes.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        datalist.appendChild(opt);
+      });
     }
 
     function closeLocationModal() {
@@ -2451,7 +2512,7 @@
       const id = document.getElementById('locationId').value;
       const name = document.getElementById('locationName').value.trim();
       const address = document.getElementById('locationAddress').value.trim();
-      const type = document.getElementById('locationType').value;
+      const type = document.getElementById('locationType').value.trim() || 'In-house';
       const color = document.getElementById('locationColor').value;
 
       if (!name) return;
@@ -2498,10 +2559,26 @@
     }
 
     // Category Modal Handlers
+    function updateCategoryIconPreview(val) {
+      const box = document.getElementById('categoryIconPreview');
+      if (!box) return;
+      box.innerHTML = renderCategoryIconHTML(val, 'text-base');
+    }
+
+    function selectQuickIcon(iconName) {
+      const input = document.getElementById('categoryIcon');
+      if (input) {
+        input.value = iconName;
+        updateCategoryIconPreview(iconName);
+      }
+    }
+
     function openCategoryModal(isEdit = false) {
       if (!isEdit) {
         document.getElementById('categoryId').value = '';
         document.getElementById('categoryForm').reset();
+        document.getElementById('categoryIcon').value = 'fa-wrench';
+        updateCategoryIconPreview('fa-wrench');
       }
       document.getElementById('categoryModal').classList.remove('hidden');
     }
@@ -2514,7 +2591,7 @@
       e.preventDefault();
       const id = document.getElementById('categoryId').value;
       const name = document.getElementById('categoryName').value.trim();
-      const icon = document.getElementById('categoryIcon').value;
+      const icon = document.getElementById('categoryIcon').value.trim() || 'fa-wrench';
       const color = document.getElementById('categoryColor').value;
 
       if (!name) return;
@@ -2536,6 +2613,8 @@
       closeCategoryModal();
       renderAdminSections();
       populateTaskFilters();
+      renderTasks();
+      renderCalendar();
       showToast('บันทึกประเภทงานสำเร็จ');
     }
 
@@ -2547,6 +2626,7 @@
       document.getElementById('categoryName').value = cat.name;
       document.getElementById('categoryIcon').value = cat.icon || 'fa-wrench';
       document.getElementById('categoryColor').value = cat.color || 'blue';
+      updateCategoryIconPreview(cat.icon || 'fa-wrench');
     }
 
     function deleteCategory(id) {
