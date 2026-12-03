@@ -925,7 +925,8 @@
             activeTab: 'calendar',
             tempSelectedTeamMemberIds: [],
             tempTaskPhotos: [],
-            tempEmployeeAvatar: null
+            tempEmployeeAvatar: null,
+            isTaskModalOpen: false // เพิ่ม Flag ตรวจสอบสถานะการเปิด Modal เพื่อป้องกันการรีเซ็ต Dropdown
         };
 
         // Utility: Standard Date Formatter
@@ -1090,7 +1091,10 @@
 
                     // บันทึกแคชและรีเฟรชหน้าจอทั้งหมด
                     saveLocalCache();
-                    populateDropdowns();
+                    // สำคัญ: ห้ามรีเซ็ต Dropdown ถ้าผู้ใช้กำลังเปิดฟอร์ม Task ค้างอยู่!
+                    if (!state.isTaskModalOpen) {
+                        populateDropdowns();
+                    }
                     renderCalendar();
                     renderSelectedDayTasks();
                     if (state.activeTab === 'worklog') renderTasks();
@@ -1761,19 +1765,25 @@
             // Task Form: Employees
             const taskEmp = document.getElementById('taskEmployee');
             if (taskEmp) {
+                const currentVal = taskEmp.value;
                 taskEmp.innerHTML = state.employees.map(e => `<option value="${e.id}">${e.code} - ${e.name} (${e.role})</option>`).join('');
+                if (currentVal) taskEmp.value = currentVal;
             }
 
             // Task Form: Locations
             const taskLoc = document.getElementById('taskLocation');
             if (taskLoc) {
+                const currentLoc = taskLoc.value;
                 taskLoc.innerHTML = state.locations.map(l => `<option value="${l.id}">${l.name}</option>`).join('');
+                if (currentLoc) taskLoc.value = currentLoc;
             }
 
             // Task Form: Categories
             const taskCat = document.getElementById('taskCategory');
             if (taskCat) {
+                const currentCat = taskCat.value;
                 taskCat.innerHTML = state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                if (currentCat) taskCat.value = currentCat;
             }
 
             // Filter Category
@@ -1803,6 +1813,9 @@
         // TASK MODAL & TEAM PICKER
         // ==========================================
         function openTaskModal(taskId = null, defaultDate = null) {
+            state.isTaskModalOpen = true; // ล็อกไม่ให้ระบบ Auto-sync มารีเซ็ตฟอร์ม
+            populateDropdowns(); // เติมข้อมูลล่าสุดก่อนเปิด
+
             const form = document.getElementById('taskForm');
             form.reset();
             state.tempTaskPhotos = [];
@@ -1814,9 +1827,25 @@
                     document.getElementById('taskModalTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-indigo-600"></i> แก้ไขข้อมูล Task';
                     document.getElementById('taskId').value = task.id;
                     document.getElementById('taskDate').value = normalizeDateToYMD(task.date);
-                    document.getElementById('taskEmployee').value = task.employeeId || '';
-                    document.getElementById('taskLocation').value = task.locationId || '';
-                    document.getElementById('taskCategory').value = task.categoryId || '';
+
+                    // จับคู่พนักงานให้ครอบคลุมทั้ง ID, Code และ Name
+                    const matchedEmp = getEmployee(task.employeeId || task.employeeCode || task.employeeName);
+                    if (matchedEmp && matchedEmp.id) {
+                        document.getElementById('taskEmployee').value = matchedEmp.id;
+                    }
+
+                    // จับคู่สถานที่
+                    const matchedLoc = getLocation(task.locationId || task.location);
+                    if (matchedLoc && matchedLoc.id) {
+                        document.getElementById('taskLocation').value = matchedLoc.id;
+                    }
+
+                    // จับคู่หมวดหมู่
+                    const matchedCat = getCategory(task.categoryId || task.category);
+                    if (matchedCat && matchedCat.id) {
+                        document.getElementById('taskCategory').value = matchedCat.id;
+                    }
+
                     document.getElementById('taskHours').value = task.hours || 1;
                     document.getElementById('taskMinutes').value = task.minutes || 0;
                     document.getElementById('taskStatus').value = task.status || 'Completed';
@@ -1837,6 +1866,7 @@
         }
 
         function closeTaskModal() {
+            state.isTaskModalOpen = false; // ปลดล็อกสถานะ
             document.getElementById('taskModal').classList.add('hidden');
         }
 
