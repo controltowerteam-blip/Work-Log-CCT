@@ -1000,7 +1000,11 @@
         });
 
         async function initApp() {
-            // โหลดแคชเดิมก่อน (ถ้ามี)
+            // ล้างแคช task เก่าในเครื่องออกทันที เพื่อป้องกันข้อมูลแต่ละเครื่องมาผสมกัน
+            try {
+                localStorage.removeItem('cct_tasks');
+            } catch (e) {}
+
             loadLocalCache();
 
             // เรนเดอร์หน้าจอเริ่มต้น
@@ -1014,7 +1018,7 @@
 
             // Auto-polling ทุกๆ 12 วินาที (ดึงข้อมูลล่าสุดข้ามเครื่องแบบ Real-time)
             setInterval(() => {
-                if (!document.hidden) {
+                if (!document.hidden && !state.isTaskModalOpen) {
                     fetchTasksFromGoogleSheet(false);
                 }
             }, 12000);
@@ -1022,12 +1026,10 @@
 
         function loadLocalCache() {
             try {
-                const savedTasks = localStorage.getItem('cct_tasks');
                 const savedEmployees = localStorage.getItem('cct_employees');
                 const savedLocations = localStorage.getItem('cct_locations');
                 const savedCategories = localStorage.getItem('cct_categories');
 
-                if (savedTasks) state.tasks = JSON.parse(savedTasks);
                 if (savedEmployees) state.employees = JSON.parse(savedEmployees);
                 if (savedLocations) state.locations = JSON.parse(savedLocations);
                 if (savedCategories) state.categories = JSON.parse(savedCategories);
@@ -1038,7 +1040,6 @@
 
         function saveLocalCache() {
             try {
-                localStorage.setItem('cct_tasks', JSON.stringify(state.tasks));
                 localStorage.setItem('cct_employees', JSON.stringify(state.employees));
                 localStorage.setItem('cct_locations', JSON.stringify(state.locations));
                 localStorage.setItem('cct_categories', JSON.stringify(state.categories));
@@ -1066,14 +1067,23 @@
                 const resData = await response.json();
                 if (resData && resData.status === 'success') {
                     
-                    // 1. ซิงค์ Task งานทั้งหมด
+                    // 1. ซิงค์ Task งานทั้งหมด โดยแทนที่ 100% ไม่นำข้อมูลเดิมในเครื่องมาปน
                     if (Array.isArray(resData.tasks)) {
-                        state.tasks = resData.tasks.map(t => ({
-                            ...t,
-                            date: normalizeDateToYMD(t.date),
-                            teamMemberIds: Array.isArray(t.teamMemberIds) ? t.teamMemberIds : [],
-                            photos: Array.isArray(t.photos) ? t.photos : (t.photo && t.photo !== '-' ? [t.photo] : [])
-                        }));
+                        state.tasks = resData.tasks.map(t => {
+                            const rawHours = parseFloat(t.hours) || 1;
+                            const wholeHours = Math.floor(rawHours);
+                            const calcMinutes = Math.round((rawHours - wholeHours) * 60);
+
+                            return {
+                                ...t,
+                                date: normalizeDateToYMD(t.date),
+                                hours: wholeHours,
+                                minutes: t.minutes !== undefined ? parseInt(t.minutes) : calcMinutes,
+                                totalDecimalHours: rawHours,
+                                teamMemberIds: Array.isArray(t.teamMemberIds) ? t.teamMemberIds : [],
+                                photos: Array.isArray(t.photos) ? t.photos : (t.photo && t.photo !== '-' ? [t.photo] : [])
+                            };
+                        });
                     }
 
                     // 2. ซิงค์ Config Master Data
@@ -1091,7 +1101,6 @@
 
                     // บันทึกแคชและรีเฟรชหน้าจอทั้งหมด
                     saveLocalCache();
-                    // สำคัญ: ห้ามรีเซ็ต Dropdown ถ้าผู้ใช้กำลังเปิดฟอร์ม Task ค้างอยู่!
                     if (!state.isTaskModalOpen) {
                         populateDropdowns();
                     }
@@ -1494,7 +1503,7 @@
             const totalTasks = filtered.length;
             const doneTasks = filtered.filter(t => t.status === 'Completed').length;
             const inProgressTasks = totalTasks - doneTasks;
-            const totalHrs = filtered.reduce((sum, t) => sum + (parseFloat(t.hours) || 0), 0);
+            const totalHrs = filtered.reduce((sum, t) => sum + (parseFloat(t.totalDecimalHours || t.hours) || 0), 0);
 
             document.getElementById('statTotalTasks').innerText = totalTasks;
             document.getElementById('statDoneTasks').innerText = doneTasks;
@@ -1529,6 +1538,22 @@
                     `;
                 }
 
+                // แสดงระยะเวลาแบบกระชับ สวยงาม
+                let durationDisplay = '';
+                if (t.durationText && !t.durationText.includes('1.4166')) {
+                    durationDisplay = t.durationText;
+                } else {
+                    const h = parseInt(t.hours) || 0;
+                    const m = parseInt(t.minutes) || 0;
+                    if (h > 0 && m > 0) {
+                        durationDisplay = `${h} ชม. ${m} นาที`;
+                    } else if (h > 0) {
+                        durationDisplay = `${h} ชม.`;
+                    } else {
+                        durationDisplay = `${m} นาที`;
+                    }
+                }
+
                 return `
                     <tr class="hover:bg-slate-50/70 transition">
                         <td class="py-3 px-4 whitespace-nowrap">
@@ -1560,7 +1585,7 @@
                             ${photoHtml}
                         </td>
                         <td class="py-3 px-4 text-center font-semibold text-slate-700 whitespace-nowrap">
-                            ${t.hours} ชม.
+                            ${durationDisplay}
                         </td>
                         <td class="py-3 px-4 text-center whitespace-nowrap">
                             <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${isCompleted ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
@@ -1846,8 +1871,21 @@
                         document.getElementById('taskCategory').value = matchedCat.id;
                     }
 
-                    document.getElementById('taskHours').value = task.hours || 1;
-                    document.getElementById('taskMinutes').value = task.minutes || 0;
+                    // แยกชั่วโมงเต็ม และ นาที ให้ถูกต้อง ไม่ใส่ทศนิยมลงไป
+                    let cleanHours = 1;
+                    let cleanMinutes = 0;
+                    if (task.hours !== undefined && !isNaN(task.hours)) {
+                        cleanHours = parseInt(task.hours);
+                    }
+                    if (task.minutes !== undefined && !isNaN(task.minutes)) {
+                        cleanMinutes = parseInt(task.minutes);
+                    } else if (task.totalDecimalHours) {
+                        cleanHours = Math.floor(task.totalDecimalHours);
+                        cleanMinutes = Math.round((task.totalDecimalHours - cleanHours) * 60);
+                    }
+
+                    document.getElementById('taskHours').value = cleanHours;
+                    document.getElementById('taskMinutes').value = cleanMinutes;
                     document.getElementById('taskStatus').value = task.status || 'Completed';
                     document.getElementById('taskTitle').value = task.title || '';
                     document.getElementById('taskDescription').value = task.description || '';
@@ -1858,6 +1896,8 @@
                 document.getElementById('taskModalTitle').innerHTML = '<i class="fa-solid fa-plus text-indigo-600"></i> บันทึก Task งานใหม่ประจำวัน';
                 document.getElementById('taskId').value = '';
                 document.getElementById('taskDate').value = defaultDate || state.selectedDate || getTodayYMD();
+                document.getElementById('taskHours').value = 1;
+                document.getElementById('taskMinutes').value = 0;
             }
 
             updateTeamPickerUI();
@@ -2012,11 +2052,13 @@
             const employeeId = document.getElementById('taskEmployee').value;
             const locationId = document.getElementById('taskLocation').value;
             const categoryId = document.getElementById('taskCategory').value;
-            const hours = parseFloat(document.getElementById('taskHours').value) || 1;
+            const hours = parseInt(document.getElementById('taskHours').value) || 0;
             const minutes = parseInt(document.getElementById('taskMinutes').value) || 0;
             const status = document.getElementById('taskStatus').value;
             const title = document.getElementById('taskTitle').value.trim();
             const description = document.getElementById('taskDescription').value.trim();
+
+            const decimalHours = hours + (minutes / 60);
 
             // ดึงข้อมูล Master Entity ชุดใหม่ที่เลือก
             const emp = getEmployee(employeeId);
@@ -2034,6 +2076,11 @@
                     : new Date().toISOString();
             }
 
+            let durText = '';
+            if (hours > 0 && minutes > 0) durText = `${hours} ชม. ${minutes} นาที`;
+            else if (hours > 0) durText = `${hours} ชม.`;
+            else durText = `${minutes} นาที`;
+
             const taskObj = {
                 id: taskId,
                 timestamp: prevTask ? prevTask.timestamp : new Date().toISOString(),
@@ -2048,9 +2095,10 @@
                 category: cat.name,
                 hours: hours,
                 minutes: minutes,
+                totalDecimalHours: decimalHours,
                 status: status,
                 completedAt: completedAt,
-                durationText: `${hours} ชม. ${minutes ? minutes + ' นาที' : ''}`,
+                durationText: durText,
                 title: title,
                 description: description,
                 photos: [...state.tempTaskPhotos],
@@ -2063,7 +2111,6 @@
                 state.tasks.unshift(taskObj);
             }
 
-            saveLocalCache();
             closeTaskModal();
             renderCalendar();
             renderSelectedDayTasks();
