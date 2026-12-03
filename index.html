@@ -266,7 +266,7 @@
                 <th class="p-3.5 text-center">จัดการ</th>
               </tr>
             </thead>
-            <tbody id="taskTableBody" class="divide-y divide-slate-100">
+            <tbody id="taskTableBody" class="divide-y border-slate-100">
               <!-- Content rendered by JS -->
             </tbody>
           </table>
@@ -361,7 +361,7 @@
     <!-- TAB 3: ADMIN MODE (Staff, Locations, Categories & Google Sync) -->
     <section id="tabAdmin" class="hidden space-y-6">
       
-      <!-- Multi-User Sync Solution Card (Simplified - No Webhook Setup Button) -->
+      <!-- Multi-User Sync Solution Card -->
       <div class="bg-gradient-to-r from-slate-900 to-indigo-900 text-white p-5 rounded-2xl shadow-md border border-slate-800">
         <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div class="space-y-1">
@@ -372,12 +372,15 @@
               <i class="fa-brands fa-google text-emerald-400"></i> บันทึกข้อมูลลง Google Sheet กลางแบบ Real-time
             </h3>
             <p class="text-xs text-slate-300 max-w-2xl">
-              ระบบเชื่อมโยงเข้าสู่ฐานข้อมูลชีต CCT โดยตรง ทุกคนในทีมสามารถบันทึกงานร่วมกันได้ทันทีโดยไม่ต้องตั้งค่าเพิ่มเติม
+              เชื่อมต่อโดยตรงกับฐานข้อมูลชีต CCT พนักงานทุกคนสามารถบันทึกงานร่วมกันได้ทันที
             </p>
           </div>
-          <div class="flex items-center gap-2 w-full md:w-auto">
-            <button onclick="forceSyncConfigWithNotice()" class="w-full md:w-auto px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-cloud-arrow-up"></i> ซิงค์การตั้งค่าขึ้น Sheet
+          <div class="flex items-center gap-2 w-full md:w-auto flex-wrap">
+            <button onclick="forceSyncConfigWithNotice()" class="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5">
+              <i class="fa-solid fa-cloud-arrow-up"></i> ซิงค์ขึ้น Sheet
+            </button>
+            <button onclick="openAppsScriptCodeModal()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5" title="ดูโค้ด Google Apps Script">
+              <i class="fa-solid fa-code"></i> โค้ด Apps Script
             </button>
             <button onclick="backupSystemData()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-xl border border-slate-700 transition" title="สำรองไฟล์ JSON">
               <i class="fa-solid fa-download"></i> Backup
@@ -472,7 +475,7 @@
                 <th class="p-3.5 text-center w-24">จัดการ</th>
               </tr>
             </thead>
-            <tbody id="employeeTableBody" class="divide-y divide-slate-100">
+            <tbody id="employeeTableBody" class="divide-y border-slate-100">
               <!-- Populated by JS -->
             </tbody>
           </table>
@@ -485,7 +488,7 @@
 
   <!-- ==================== MODALS ==================== -->
 
-  <!-- 1. Task Modal (Create & Edit - Responsive & Camera Friendly) -->
+  <!-- 1. Task Modal (Create & Edit) -->
   <div id="taskModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-2 sm:p-4 modal-backdrop">
     <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[92vh]">
       <div class="p-4 sm:p-5 border-b border-slate-200 flex justify-between items-center bg-slate-50 flex-shrink-0">
@@ -664,7 +667,7 @@
     </div>
   </div>
 
-  <!-- 3. Category Modal (รองรับทั้ง FontAwesome และ Emoji อิสระ) -->
+  <!-- 3. Category Modal -->
   <div id="categoryModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 modal-backdrop">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
       <div class="p-4 sm:p-5 border-b border-slate-200 flex justify-between items-center bg-slate-50">
@@ -682,7 +685,6 @@
           <input type="text" id="categoryName" placeholder="เช่น ซ่อมบำรุง, ตรวจเช็ก..." required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
         </div>
         
-        <!-- Category Icon with Custom Input & Emoji & Preset -->
         <div>
           <div class="flex justify-between items-center mb-1">
             <label class="block text-xs font-semibold text-slate-700">ไอคอน (Icon หรือ Emoji) *</label>
@@ -694,7 +696,6 @@
             </div>
             <input type="text" id="categoryIcon" oninput="updateCategoryIconPreview(this.value)" placeholder="เช่น fa-bolt, fa-car, 🔧, ⚡" required class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
           </div>
-          <!-- Quick Preset Icons Palette -->
           <div class="mt-2">
             <span class="text-[11px] text-slate-400 block mb-1">ไอคอนด่วนยอดนิยม (คลิกเพื่อเลือก):</span>
             <div class="flex flex-wrap gap-1.5 p-2 bg-slate-50 rounded-xl border border-slate-200 max-h-24 overflow-y-auto custom-scrollbar">
@@ -708,14 +709,11 @@
               <button type="button" onclick="selectQuickIcon('fa-laptop-code')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-laptop-code"><i class="fa-solid fa-laptop-code"></i></button>
               <button type="button" onclick="selectQuickIcon('fa-network-wired')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-network-wired"><i class="fa-solid fa-network-wired"></i></button>
               <button type="button" onclick="selectQuickIcon('fa-headset')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-headset"><i class="fa-solid fa-headset"></i></button>
-              <button type="button" onclick="selectQuickIcon('fa-shield-halved')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-shield-halved"><i class="fa-solid fa-shield-halved"></i></button>
-              <button type="button" onclick="selectQuickIcon('fa-cart-flatbed')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-cart-flatbed"><i class="fa-solid fa-cart-flatbed"></i></button>
-              <button type="button" onclick="selectQuickIcon('fa-gears')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs text-slate-700 hover:text-indigo-600" title="fa-gears"><i class="fa-solid fa-gears"></i></button>
-              <button type="button" onclick="selectQuickIcon('⚡')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs" title="Emoji">⚡</button>
-              <button type="button" onclick="selectQuickIcon('📦')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs" title="Emoji">📦</button>
-              <button type="button" onclick="selectQuickIcon('🏭')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs" title="Emoji">🏭</button>
-              <button type="button" onclick="selectQuickIcon('🛠️')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs" title="Emoji">🛠️</button>
-              <button type="button" onclick="selectQuickIcon('💻')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs" title="Emoji">💻</button>
+              <button type="button" onclick="selectQuickIcon('⚡')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs">⚡</button>
+              <button type="button" onclick="selectQuickIcon('📦')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs">📦</button>
+              <button type="button" onclick="selectQuickIcon('🏭')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs">🏭</button>
+              <button type="button" onclick="selectQuickIcon('🛠️')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs">🛠️</button>
+              <button type="button" onclick="selectQuickIcon('💻')" class="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 flex items-center justify-center text-xs">💻</button>
             </div>
           </div>
         </div>
@@ -822,6 +820,49 @@
     </div>
   </div>
 
+  <!-- Apps Script Code Modal (หน้าดูและคัดลอกโค้ด .gs) -->
+  <div id="appsScriptModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 modal-backdrop">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex justify-between items-center bg-slate-50 flex-shrink-0">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm">
+            <i class="fa-solid fa-code"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-800 text-base">โค้ด Google Apps Script (Code.gs)</h3>
+            <p class="text-[11px] text-slate-400">สำหรับนำไปวางใน Google Sheets > ส่วนขยาย > Apps Script</p>
+          </div>
+        </div>
+        <button onclick="closeAppsScriptModal()" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto custom-scrollbar flex-1 space-y-3">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 space-y-1">
+          <p class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-circle-info text-amber-600"></i> ขั้นตอนการติดตั้ง / อัปเดตใน Google Sheet:</p>
+          <ol class="list-decimal list-inside space-y-0.5 text-[11px] text-amber-700 pl-1">
+            <li>เปิด <b>Google Sheets</b> ของคุณ ไปที่ <b>ส่วนขยาย (Extensions) &gt; Apps Script</b></li>
+            <li>ลบโค้ดเดิมออกทั้งหมด แล้วกดปุ่ม <b>"คัดลอกโค้ดทั้งหมด"</b> ด้านล่างไปวางแทนที่</li>
+            <li>กดปุ่มสีน้ำเงิน <b>ทำให้ใช้งานได้ (Deploy) &gt; จัดการการทำให้ใช้งานได้ (Manage Deployments)</b></li>
+            <li>กดรูป <b>ดินสอ (Edit)</b> &gt; เปลี่ยน Version เป็น <b>"เวอร์ชันใหม่ (New Version)"</b> &gt; กด <b>Deploy</b></li>
+          </ol>
+        </div>
+
+        <div class="relative">
+          <textarea id="appsScriptCodeArea" readonly class="w-full h-80 p-3 bg-slate-900 text-emerald-400 font-mono text-xs rounded-xl border border-slate-700 focus:outline-none custom-scrollbar resize-none"></textarea>
+          <button onclick="copyAppsScriptCode()" class="absolute top-2.5 right-2.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow transition flex items-center gap-1.5">
+            <i class="fa-solid fa-copy"></i> คัดลอกโค้ดทั้งหมด
+          </button>
+        </div>
+      </div>
+
+      <div class="p-3.5 border-t border-slate-200 bg-slate-50 flex justify-end gap-2 flex-shrink-0">
+        <button type="button" onclick="closeAppsScriptModal()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 text-xs font-semibold transition">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Task Detail View Modal (Popup ดูรายละเอียดงานและรูปภาพ) -->
   <div id="viewTaskModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 modal-backdrop">
     <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
@@ -903,7 +944,7 @@
         </div>
         <div>
           <h3 class="font-bold text-sm">การยืนยันสิทธิ์ความปลอดภัย</h3>
-          <p class="text-[11px] text-slate-500">กรุณาใส่รหัสผ่านเพื่อเข้าถึงการตั้งค่า Webhook</p>
+          <p class="text-[11px] text-slate-500">กรุณาใส่รหัสผ่านเพื่อเข้าถึงส่วนนี้</p>
         </div>
       </div>
       <div>
@@ -954,7 +995,6 @@
         <i class="fa-solid fa-xmark"></i>
       </button>
 
-      <!-- Prev/Next buttons for gallery -->
       <button id="lightboxPrevBtn" onclick="lightboxPrev()" class="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 text-white hover:bg-black/80 flex items-center justify-center z-10 transition">
         <i class="fa-solid fa-chevron-left"></i>
       </button>
@@ -978,36 +1018,254 @@
   <!-- ==================== JAVASCRIPT LOGIC ==================== -->
   <script>
     // --- ตั้งค่า Webhook กลางสำหรับทุกคนในทีม ---
-    // ฝัง Webhook URL ของ Google Apps Script ที่ได้รับมาโดยตรง
     const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzqkIMkGlJqpoxMV9BdeUdz7Oy05_1psu_E52S-oHFu3SelY50IMO8ZSIPrsJfaxn9Q/exec";
+
+    // --- Google Apps Script Code String (สำหรับแสดงใน Modal) ---
+    const APPS_SCRIPT_SOURCE = `// ฟังก์ชันส่งข้อมูลกลับไปแสดงที่หน้าเว็บ
+function doGet(e) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var taskSheet = ss.getSheetByName("WorkLog");
+    var empSheet = ss.getSheetByName("Employees");
+    var locSheet = ss.getSheetByName("Locations");
+    var catSheet = ss.getSheetByName("Categories");
+    
+    var tasks = [];
+    if (taskSheet) {
+      var rows = taskSheet.getDataRange().getValues();
+      for (var i = 1; i < rows.length; i++) {
+        var r = rows[i];
+        if (!r[0]) continue;
+        
+        var dateFormatted = "";
+        if (r[2]) {
+          dateFormatted = (r[2] instanceof Date) 
+            ? Utilities.formatDate(r[2], "GMT+7", "yyyy-MM-dd") 
+            : String(r[2]);
+        }
+        
+        var teamArr = [];
+        if (r[5]) {
+          teamArr = String(r[5]).split(",").map(function(s) { return s.trim(); }).filter(Boolean);
+        }
+
+        var photoUrls = [];
+        var rawPhoto = r[14] ? String(r[14]) : '';
+        if (rawPhoto && rawPhoto !== '-' && !rawPhoto.includes('[แนบรูป')) {
+          photoUrls = rawPhoto.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+        }
+
+        tasks.push({
+          id: String(r[0]),
+          timestamp: r[1] ? String(r[1]) : new Date().toISOString(),
+          date: dateFormatted,
+          employeeCode: String(r[3] || ''),
+          employeeName: String(r[4] || ''),
+          teamMemberIds: teamArr,
+          location: String(r[6] || ''),
+          category: String(r[7] || ''),
+          title: String(r[8] || ''),
+          description: String(r[9] || ''),
+          status: String(r[10] || 'Pending'),
+          completedAt: r[11] ? String(r[11]) : null,
+          durationText: String(r[12] || ''),
+          hours: parseFloat(r[13]) || 1,
+          photos: photoUrls,
+          photo: photoUrls.length > 0 ? photoUrls[0] : null
+        });
+      }
+    }
+    
+    var employees = [];
+    if (empSheet) {
+      var empRows = empSheet.getDataRange().getValues();
+      for (var i = 1; i < empRows.length; i++) {
+        var r = empRows[i];
+        if (!r[0]) continue;
+        employees.push({
+          id: String(r[0]), code: String(r[1] || ''), name: String(r[2] || ''),
+          role: String(r[3] || ''), defaultLocationId: String(r[4] || ''), avatar: r[5] ? String(r[5]) : null
+        });
+      }
+    }
+    
+    var locations = [];
+    if (locSheet) {
+      var locRows = locSheet.getDataRange().getValues();
+      for (var i = 1; i < locRows.length; i++) {
+        var r = locRows[i];
+        if (!r[0]) continue;
+        locations.push({
+          id: String(r[0]), name: String(r[1] || ''), address: String(r[2] || ''),
+          type: String(r[3] || 'In-house'), color: String(r[4] || 'blue')
+        });
+      }
+    }
+    
+    var categories = [];
+    if (catSheet) {
+      var catRows = catSheet.getDataRange().getValues();
+      for (var i = 1; i < catRows.length; i++) {
+        var r = catRows[i];
+        if (!r[0]) continue;
+        categories.push({
+          id: String(r[0]), name: String(r[1] || ''), icon: String(r[2] || 'fa-wrench'), color: String(r[3] || 'blue')
+        });
+      }
+    }
+    
+    return ContentService.createTextOutput(JSON.stringify({ 
+      status: "success", 
+      tasks: tasks,
+      config: {
+        employees: employees.length > 0 ? employees : null,
+        locations: locations.length > 0 ? locations : null,
+        categories: categories.length > 0 ? categories : null
+      }
+    })).setMimeType(ContentService.MimeType.JSON);
+    
+  } catch(error) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: error.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+// ฟังก์ชันรับบันทึกงาน และอัปโหลดรูปลง Google Drive อัตโนมัติ
+function doPost(e) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var data = JSON.parse(e.postData.contents);
+    
+    if (data.action === "syncConfig") {
+      var cfg = data.config;
+      if (cfg.employees && Array.isArray(cfg.employees)) {
+        var empSheet = ss.getSheetByName("Employees") || ss.insertSheet("Employees");
+        empSheet.clear();
+        empSheet.appendRow(["Employee ID", "รหัสพนักงาน", "ชื่อ-นามสกุล", "ตำแหน่ง", "รหัสสถานที่หลัก", "Avatar"]);
+        empSheet.getRange(1, 1, 1, 6).setBackground("#4f46e5").setFontColor("#ffffff").setFontWeight("bold");
+        cfg.employees.forEach(function(em) {
+          empSheet.appendRow([em.id, em.code, em.name, em.role, em.defaultLocationId || '', em.avatar || '']);
+        });
+      }
+      if (cfg.locations && Array.isArray(cfg.locations)) {
+        var locSheet = ss.getSheetByName("Locations") || ss.insertSheet("Locations");
+        locSheet.clear();
+        locSheet.appendRow(["Location ID", "ชื่อสถานที่", "รายละเอียด/ที่ตั้ง", "ประเภท", "แท็กสี"]);
+        locSheet.getRange(1, 1, 1, 5).setBackground("#059669").setFontColor("#ffffff").setFontWeight("bold");
+        cfg.locations.forEach(function(l) {
+          locSheet.appendRow([l.id, l.name, l.address || '', l.type || '', l.color || 'blue']);
+        });
+      }
+      if (cfg.categories && Array.isArray(cfg.categories)) {
+        var catSheet = ss.getSheetByName("Categories") || ss.insertSheet("Categories");
+        catSheet.clear();
+        catSheet.appendRow(["Category ID", "ชื่อประเภทงาน", "ไอคอน FontAwesome", "แท็กสี"]);
+        catSheet.getRange(1, 1, 1, 4).setBackground("#d97706").setFontColor("#ffffff").setFontWeight("bold");
+        cfg.categories.forEach(function(c) {
+          catSheet.appendRow([c.id, c.name, c.icon || '', c.color || 'blue']);
+        });
+      }
+      return ContentService.createTextOutput(JSON.stringify({ status: "success" })).setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    var sheet = ss.getSheetByName("WorkLog") || ss.insertSheet("WorkLog");
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow([
+        "Task ID", "Timestamp", "วันที่", "รหัสพนักงาน", 
+        "ชื่อพนักงาน", "ทีมผู้ร่วมงาน", "สถานที่", "ประเภทงาน", 
+        "หัวข้องาน", "รายละเอียด", "สถานะ", "เวลาเสร็จสิ้น", 
+        "ระยะเวลา", "ชม.ทศนิยม", "รูปภาพ"
+      ]);
+      sheet.getRange(1, 1, 1, 15).setBackground("#4f46e5").setFontColor("#ffffff").setFontWeight("bold");
+    }
+    
+    var rows = sheet.getDataRange().getValues();
+    
+    if (data.action === "deleteTask") {
+      for (var i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === String(data.id)) {
+          sheet.deleteRow(i + 1);
+          break;
+        }
+      }
+      return ContentService.createTextOutput(JSON.stringify({ status: "success" })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var photoUrls = [];
+    if (data.photos && Array.isArray(data.photos) && data.photos.length > 0) {
+      var folderName = "CCT_WorkLog_Photos";
+      var folders = DriveApp.getFoldersByName(folderName);
+      var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+      folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+      data.photos.forEach(function(base64Data, index) {
+        if (base64Data.startsWith('data:image')) {
+          var parts = base64Data.split(',');
+          var contentType = parts[0].match(/:(.*?);/)[1];
+          var decoded = Utilities.base64Decode(parts[1]);
+          var blob = Utilities.newBlob(decoded, contentType, data.id + "_" + (index + 1) + ".jpg");
+          var file = folder.createFile(blob);
+          file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+          photoUrls.push("https://lh3.googleusercontent.com/d/" + file.getId());
+        } else if (base64Data.startsWith('http')) {
+          photoUrls.push(base64Data);
+        }
+      });
+    }
+
+    var photoColumnValue = photoUrls.length > 0 ? photoUrls.join(',') : (data.photo || '-');
+
+    var rowIndex = -1;
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) === String(data.id)) {
+        rowIndex = i + 1;
+        break;
+      }
+    }
+    
+    var rowValues = [
+      data.id,
+      data.timestamp,
+      data.date,
+      data.employeeCode,
+      data.employeeName,
+      data.teamMembers || '-',
+      data.location,
+      data.category,
+      data.title,
+      data.description,
+      data.status,
+      data.completedAt,
+      data.durationText,
+      data.hours,
+      photoColumnValue
+    ];
+    
+    if (rowIndex > 0) {
+      sheet.getRange(rowIndex, 1, 1, 15).setValues([rowValues]);
+    } else {
+      sheet.appendRow(rowValues);
+    }
+    
+    return ContentService.createTextOutput(JSON.stringify({ status: "success", photoUrls: photoUrls }))
+      .setMimeType(ContentService.MimeType.JSON);
+      
+  } catch(error) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: error.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
 
     // --- Initial Default Data ---
     const initialLocations = [
-      { id: 'loc-1', name: 'สำนักงานใหญ่ (Head Office)', address: 'อาคาร A ชั้น 5', type: 'In-house', color: 'blue' },
-      { id: 'loc-2', name: 'คลังสินค้าบางพลี (Warehouse)', address: 'ถ.กิ่งแก้ว สมุทรปราการ', type: 'Warehouse', color: 'amber' },
-      { id: 'loc-3', name: 'ไซต์งานชลบุรี (Client Site)', address: 'นิคมอมตะนคร ชลบุรี', type: 'On-site', color: 'purple' },
-      { id: 'loc-4', name: 'ปฏิบัติงานออนไลน์ (Remote)', address: 'WFH', type: 'Remote', color: 'emerald' }
+      { id: 'loc-1', name: 'สำนักงานใหญ่ (Head Office)', address: 'อาคาร A ชั้น 5', type: 'In-house', color: 'blue' }
     ];
 
     const initialCategories = [
-      { id: 'cat-1', name: 'ซ่อมบำรุง / ตรวจเช็ก', icon: 'fa-wrench', color: 'blue' },
-      { id: 'cat-2', name: 'ตรวจคุณภาพ (QC)', icon: 'fa-circle-check', color: 'emerald' },
-      { id: 'cat-3', name: 'คลังสินค้า & พัสดุ', icon: 'fa-boxes-stacked', color: 'amber' },
-      { id: 'cat-4', name: 'ติดตั้งระบบหน้างาน', icon: 'fa-screwdriver-wrench', color: 'purple' },
-      { id: 'cat-5', name: 'เอกสาร / รายงาน', icon: 'fa-file-lines', color: 'cyan' }
+      { id: 'cat-1', name: 'ซ่อมบำรุง / ตรวจเช็ก', icon: 'fa-wrench', color: 'blue' }
     ];
 
-    const initialEmployees = [
-      { id: 'emp-1', code: 'EMP-01', name: 'กิตติศักดิ์ เจริญสุข', role: 'หัวหน้าช่างเทคนิค', defaultLocationId: 'loc-1', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80' },
-      { id: 'emp-2', code: 'EMP-02', name: 'วิภาดา รัตนพร', role: 'เจ้าหน้าที่ QC', defaultLocationId: 'loc-2', avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80' },
-      { id: 'emp-3', code: 'EMP-03', name: 'อนุรักษ์ มุ่งมั่น', role: 'เจ้าหน้าที่คลังสินค้า', defaultLocationId: 'loc-2', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80' }
-    ];
-
-    const sampleImages = {
-      rack: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=500&auto=format&fit=crop&q=60',
-      circuit: 'https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=500&auto=format&fit=crop&q=60',
-      warehouse: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=500&auto=format&fit=crop&q=60'
-    };
+    const initialEmployees = [];
 
     const getTodayDate = () => {
       const now = new Date();
@@ -1017,21 +1275,18 @@
       return `${year}-${month}-${day}`;
     };
 
-    // แปลงวันที่ทุกรูปแบบ (เช่น DD/MM/YYYY, YYYY-MM-DD, หรือ ISO) ให้เป็น YYYY-MM-DD เพื่อเปรียบเทียบในปฏิทินได้ถูกต้องแม่นยำ
     function normalizeDateToYMD(dateInput) {
       if (!dateInput) return '';
       if (typeof dateInput === 'string') {
         const trimmed = dateInput.trim();
-        // กรณี DD/MM/YYYY
         if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(trimmed)) {
           const parts = trimmed.split('/');
           const d = parts[0].padStart(2, '0');
           const m = parts[1].padStart(2, '0');
           let y = parts[2];
-          if (parseInt(y) > 2400) y = String(parseInt(y) - 543); // แปลง พ.ศ. เป็น ค.ศ.
+          if (parseInt(y) > 2400) y = String(parseInt(y) - 543);
           return `${y}-${m}-${d}`;
         }
-        // กรณี YYYY-MM-DD
         if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
           return trimmed.substring(0, 10);
         }
@@ -1046,10 +1301,7 @@
       return String(dateInput);
     }
 
-    // ล้างงานตัวอย่าง (Dummy Tasks) ออก เพื่อให้ทุกเครื่องดึงข้อมูลจริงจาก Google Sheets ตรงกัน 100%
-    const initialTasks = [];
-
-    // Current multi-photo temporary state
+    // State
     let currentTaskPhotos = [];
     let currentLightboxPhotos = [];
     let currentLightboxIndex = 0;
@@ -1058,27 +1310,16 @@
     let currentEmployeeAvatar = null;
     const ADMIN_PASSWORD = "eds2027";
 
-    // --- State Storage with LocalStorage Persistence ---
     function loadSavedState() {
       try {
         const saved = localStorage.getItem('cct_worklog_state');
         if (saved) {
           const parsed = JSON.parse(saved);
-          const migratedTasks = (parsed.tasks || []).map(t => {
-            if (!t.photos && t.photo) {
-              t.photos = [t.photo];
-            } else if (!t.photos) {
-              t.photos = [];
-            }
-            if (!t.teamMemberIds) t.teamMemberIds = [];
-            return t;
-          });
-
           return {
             locations: parsed.locations || initialLocations,
             categories: parsed.categories || initialCategories,
             employees: parsed.employees || initialEmployees,
-            tasks: migratedTasks,
+            tasks: parsed.tasks || [],
             webhookUrl: DEFAULT_WEBHOOK_URL || parsed.webhookUrl,
             calendarViewDate: new Date(),
             calendarSelectedDate: getTodayDate()
@@ -1090,7 +1331,7 @@
       return {
         locations: JSON.parse(JSON.stringify(initialLocations)),
         categories: JSON.parse(JSON.stringify(initialCategories)),
-        employees: JSON.parse(JSON.stringify(initialEmployees)),
+        employees: [],
         tasks: [],
         webhookUrl: DEFAULT_WEBHOOK_URL,
         calendarViewDate: new Date(),
@@ -1124,7 +1365,7 @@
       if (!el) return;
       if (status === 'syncing') {
         el.className = "text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-normal flex items-center gap-1";
-        el.innerHTML = '<i class="fa-solid fa-spinner animate-spin text-[9px]"></i> กำลังส่ง Sheet';
+        el.innerHTML = '<i class="fa-solid fa-spinner animate-spin text-[9px]"></i> กำลังซิงค์...';
       } else if (state.webhookUrl) {
         el.className = "text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-normal flex items-center gap-1";
         el.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> เชื่อมต่อ Google Sheet';
@@ -1134,7 +1375,7 @@
       }
     }
 
-    // --- Tab Switching Navigation ---
+    // Navigation
     function switchTab(tabName) {
       const tabs = ['calendar', 'worklog', 'summary', 'admin'];
       tabs.forEach(t => {
@@ -1166,7 +1407,6 @@
       }
     }
 
-    // --- Toast Notifications ---
     function showToast(message, type = 'success') {
       const toastContainer = document.getElementById('toastContainer');
       const toast = document.createElement('div');
@@ -1191,9 +1431,8 @@
       }, 3000);
     }
 
-    // --- Helper Functions ---
     function getEmployee(id, fallbackName = '', fallbackCode = '') {
-      const found = state.employees.find(e => e.id === id || e.name === fallbackName || e.code === fallbackCode);
+      const found = state.employees.find(e => e.id === id || e.name === fallbackName || (fallbackCode && e.code === fallbackCode));
       if (found) return found;
       return { 
         name: fallbackName || 'ไม่ระบุชื่อ', 
@@ -1232,7 +1471,6 @@
       };
     }
 
-    // ฟังก์ชันสร้างการแสดงผลไอคอน (รองรับทั้ง FontAwesome Class เช่น fa-wrench และข้อความ Emoji)
     function renderCategoryIconHTML(iconStr, extraClass = "") {
       if (!iconStr) return `<i class="fa-solid fa-tags ${extraClass}"></i>`;
       const trimmed = iconStr.trim();
@@ -1240,7 +1478,6 @@
         const cls = trimmed.startsWith('fa-') ? `fa-solid ${trimmed}` : trimmed;
         return `<i class="${cls} ${extraClass}"></i>`;
       }
-      // หากไม่ใช่ fa- ให้แสดงเป็น Emoji หรือ Text
       return `<span class="inline-block ${extraClass}">${trimmed}</span>`;
     }
 
@@ -1260,12 +1497,38 @@
       return getColorBadgeClasses(color);
     }
 
+    function formatCompactDate(dateInput) {
+      if (!dateInput) return '-';
+      let d = new Date(dateInput);
+      if (isNaN(d.getTime())) {
+        if (typeof dateInput === 'string' && dateInput.includes('-')) {
+          const parts = dateInput.split('-');
+          if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+        return dateInput;
+      }
+      const day = String(d.getDate()).padStart(2, '0');
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const year = d.getFullYear();
+      return `${day}/${month}/${year}`;
+    }
+
+    function formatCompactTime(timeInput) {
+      if (!timeInput) return '';
+      const d = new Date(timeInput);
+      if (isNaN(d.getTime())) return '';
+      const h = String(d.getHours()).padStart(2, '0');
+      const m = String(d.getMinutes()).padStart(2, '0');
+      return `${h}:${m} น.`;
+    }
+
     function formatDateTimeThai(isoString) {
       if (!isoString) return '-';
       const d = new Date(isoString);
+      if (isNaN(d.getTime())) return isoString;
       const day = String(d.getDate()).padStart(2, '0');
       const month = String(d.getMonth() + 1).padStart(2, '0');
-      const year = d.getFullYear() + 543;
+      const year = d.getFullYear();
       const hours = String(d.getHours()).padStart(2, '0');
       const mins = String(d.getMinutes()).padStart(2, '0');
       return `${day}/${month}/${year} ${hours}:${mins} น.`;
@@ -1283,7 +1546,7 @@
 
     function getStatusBadge(status, completedAt = null) {
       if (status === 'Completed') {
-        const completedText = completedAt ? `<div class="text-[10px] text-emerald-600 font-normal mt-0.5"><i class="fa-regular fa-clock mr-0.5"></i>${formatDateTimeThai(completedAt)}</div>` : '';
+        const completedText = completedAt ? `<div class="text-[10px] text-emerald-600 font-normal mt-0.5"><i class="fa-regular fa-clock mr-0.5"></i>${formatCompactDate(completedAt)} ${formatCompactTime(completedAt)}</div>` : '';
         return `<div><span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-check mr-1 text-[10px]"></i> เสร็จสิ้น</span>${completedText}</div>`;
       } else if (status === 'In Progress') {
         return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800"><i class="fa-solid fa-spinner mr-1 text-[10px] animate-spin"></i> กำลังทำ</span>';
@@ -1427,7 +1690,6 @@
         const locClasses = getLocationColorClasses(loc.color);
         const catClasses = getColorBadgeClasses(cat.color);
 
-        // นับจำนวนทีมงานผู้ร่วมงาน เพื่อแสดงเฉพาะตัวเลขด้านนอก
         let teamCount = 0;
         if (task.teamMemberIds && Array.isArray(task.teamMemberIds) && task.teamMemberIds.length > 0) {
           teamCount = task.teamMemberIds.length;
@@ -1483,67 +1745,6 @@
       }
     }
 
-    // --- Helper Functions for Formatting ---
-
-    // ปรับปรุงการแสดงวันที่และเวลาให้กระชับ กะทัดรัด (เช่น 02/12/2026 • 17:46 น.)
-    function formatCompactDate(dateInput) {
-      if (!dateInput) return '-';
-      let d = new Date(dateInput);
-      if (isNaN(d.getTime())) {
-        if (typeof dateInput === 'string' && dateInput.includes('-')) {
-          const parts = dateInput.split('-');
-          if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
-        }
-        return dateInput;
-      }
-      const day = String(d.getDate()).padStart(2, '0');
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const year = d.getFullYear();
-      return `${day}/${month}/${year}`;
-    }
-
-    function formatCompactTime(timeInput) {
-      if (!timeInput) return '';
-      const d = new Date(timeInput);
-      if (isNaN(d.getTime())) return '';
-      const h = String(d.getHours()).padStart(2, '0');
-      const m = String(d.getMinutes()).padStart(2, '0');
-      return `${h}:${m} น.`;
-    }
-
-    function formatDateTimeThai(isoString) {
-      if (!isoString) return '-';
-      const d = new Date(isoString);
-      if (isNaN(d.getTime())) return isoString;
-      const day = String(d.getDate()).padStart(2, '0');
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const year = d.getFullYear();
-      const hours = String(d.getHours()).padStart(2, '0');
-      const mins = String(d.getMinutes()).padStart(2, '0');
-      return `${day}/${month}/${year} ${hours}:${mins} น.`;
-    }
-
-    function formatDurationText(decimalHours) {
-      const totalMinutes = Math.round((parseFloat(decimalHours) || 0) * 60);
-      const h = Math.floor(totalMinutes / 60);
-      const m = totalMinutes % 60;
-      if (h === 0 && m === 0) return '0 นาที';
-      if (h === 0) return `${m} นาที`;
-      if (m === 0) return `${h} ชม.`;
-      return `${h} ชม. ${m} นาที`;
-    }
-
-    function getStatusBadge(status, completedAt = null) {
-      if (status === 'Completed') {
-        const completedText = completedAt ? `<div class="text-[10px] text-emerald-600 font-normal mt-0.5"><i class="fa-regular fa-clock mr-0.5"></i>${formatCompactDate(completedAt)} ${formatCompactTime(completedAt)}</div>` : '';
-        return `<div><span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-check mr-1 text-[10px]"></i> เสร็จสิ้น</span>${completedText}</div>`;
-      } else if (status === 'In Progress') {
-        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800"><i class="fa-solid fa-spinner mr-1 text-[10px] animate-spin"></i> กำลังทำ</span>';
-      } else {
-        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800"><i class="fa-regular fa-clock mr-1 text-[10px]"></i> รอดำเนินการ</span>';
-      }
-    }
-
     function backupSystemData() {
       pendingAdminAction = () => {
         const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
@@ -1556,6 +1757,29 @@
         showToast('ดาวน์โหลดไฟล์สำรองข้อมูล JSON สำเร็จ');
       };
       promptAdminPassword();
+    }
+
+    // --- APPS SCRIPT CODE MODAL LOGIC ---
+    function openAppsScriptCodeModal() {
+      pendingAdminAction = () => {
+        const codeArea = document.getElementById('appsScriptCodeArea');
+        if (codeArea) {
+          codeArea.value = APPS_SCRIPT_SOURCE;
+        }
+        document.getElementById('appsScriptModal').classList.remove('hidden');
+      };
+      promptAdminPassword();
+    }
+
+    function closeAppsScriptModal() {
+      document.getElementById('appsScriptModal').classList.add('hidden');
+    }
+
+    function copyAppsScriptCode() {
+      const codeArea = document.getElementById('appsScriptCodeArea');
+      codeArea.select();
+      document.execCommand('copy');
+      showToast('คัดลอกโค้ด Google Apps Script แล้ว นำไปวางใน Extensions > Apps Script ได้เลย');
     }
 
     function promptAdminPassword() {
@@ -1582,7 +1806,7 @@
       }
     }
 
-    // --- MULTI-PHOTO MANAGEMENT (UP TO 10 PHOTOS) ---
+    // --- MULTI-PHOTO MANAGEMENT ---
     function previewMultiTaskImages(event) {
       const files = Array.from(event.target.files);
       if (!files || files.length === 0) return;
@@ -1600,7 +1824,7 @@
           const img = new Image();
           img.onload = function() {
             const canvas = document.createElement('canvas');
-            const MAX_WIDTH = 800;
+            const MAX_WIDTH = 700;
             const scaleSize = (img.width > MAX_WIDTH) ? (MAX_WIDTH / img.width) : 1;
             canvas.width = img.width * scaleSize;
             canvas.height = img.height * scaleSize;
@@ -1608,7 +1832,7 @@
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-            const compressedBase64 = canvas.toDataURL('image/jpeg', 0.65);
+            const compressedBase64 = canvas.toDataURL('image/jpeg', 0.6);
             currentTaskPhotos.push(compressedBase64);
 
             processedCount++;
@@ -1656,7 +1880,6 @@
       renderPhotoPreviews();
     }
 
-    // Lightbox with gallery navigation
     function openGalleryLightbox(photos, startIndex = 0, title = 'รูปภาพการปฏิบัติงาน') {
       if (!photos || photos.length === 0) return;
       currentLightboxPhotos = photos;
@@ -1699,7 +1922,6 @@
       document.getElementById('imageLightboxModal').classList.add('hidden');
     }
 
-    // --- MONTH & FILTER LOGIC (SIMPLIFIED TO MONTH & CATEGORY) ---
     function resetFilters() {
       const monthInput = document.getElementById('filterMonth');
       const catInput = document.getElementById('filterCategory');
@@ -1785,7 +2007,6 @@
       }
     }
 
-    // --- UPDATED TASK MODAL & MULTI-EMPLOYEE ASSIGNMENT ---
     function openTaskModal(isEdit = false) {
       document.getElementById('taskModalTitle').innerHTML = isEdit 
         ? '<i class="fa-solid fa-pen-to-square text-indigo-600"></i> แก้ไข Work Task'
@@ -1860,7 +2081,6 @@
       const minutesInput = parseInt(document.getElementById('taskMinutes').value, 10) || 0;
 
       const teamMemberIds = currentSelectedTeamIds.filter(tid => tid !== employeeId);
-
       const totalHoursDecimal = parseFloat((hoursInput + (minutesInput / 60)).toFixed(2));
 
       if (totalHoursDecimal <= 0) {
@@ -2006,7 +2226,7 @@
       catSelect.value = curCat;
     }
 
-    // --- TASK RENDERING WITH COMPACT DATES & MULTI-PHOTO THUMBNAILS ---
+    // --- TASK RENDERING ---
     function renderTasks() {
       const filterMonthEl = document.getElementById('filterMonth');
       const filterCatEl = document.getElementById('filterCategory');
@@ -2065,7 +2285,6 @@
         const locClasses = getLocationColorClasses(loc.color);
         const catClasses = getColorBadgeClasses(cat.color);
 
-        // นับจำนวนทีมงานเพื่อแสดงเฉพาะตัวเลขด้านนอก ไม่ให้แสดงข้อความ "ทีม: ไม่ระบุชื่อ"
         let teamCount = 0;
         if (task.teamMemberIds && Array.isArray(task.teamMemberIds) && task.teamMemberIds.length > 0) {
           teamCount = task.teamMemberIds.length;
@@ -2197,7 +2416,7 @@
       });
     }
 
-    // --- VIEW TASK DETAIL MODAL LOGIC (ด้านใน: แสดงรายชื่อผู้ร่วมงานทุกคนอย่างละเอียด) ---
+    // --- VIEW TASK DETAIL MODAL LOGIC ---
     function viewTaskDetail(id) {
       const task = state.tasks.find(t => t.id === id);
       if (!task) return;
@@ -2209,7 +2428,6 @@
       document.getElementById('viewTaskTitleHeader').innerText = task.title;
       document.getElementById('viewTaskDateHeader').innerText = `บันทึกเมื่อ: ${formatCompactDate(task.date)} ${formatCompactTime(task.timestamp)}`;
 
-      // Badges
       const catBadge = document.getElementById('viewTaskCategoryBadge');
       catBadge.className = `text-xs px-2.5 py-1 rounded-lg border font-medium ${getColorBadgeClasses(cat.color)}`;
       catBadge.innerHTML = `${renderCategoryIconHTML(cat.icon, 'mr-1')}${cat.name}`;
@@ -2224,7 +2442,6 @@
       document.getElementById('viewTaskTitle').innerText = task.title;
       document.getElementById('viewTaskDesc').innerText = task.description || 'ไม่มีการระบุรายละเอียดเพิ่มเติม';
 
-      // Personnel - Main Employee
       document.getElementById('viewTaskMainEmployee').innerHTML = `
         ${renderEmployeeAvatarHTML(emp, "w-9 h-9 text-xs")}
         <div>
@@ -2233,9 +2450,7 @@
         </div>
       `;
 
-      // Personnel - Team Members (แก้ปัญหาไม่ให้แสดงคำว่า "ไม่ระบุชื่อ" และแสดงข้อมูลครบ)
       const teamContainer = document.getElementById('viewTaskTeamMembers');
-      
       let memberNames = [];
       if (task.teamMemberIds && Array.isArray(task.teamMemberIds) && task.teamMemberIds.length > 0) {
         memberNames = task.teamMemberIds.map(tid => {
@@ -2267,7 +2482,6 @@
         teamContainer.innerHTML = '<span class="text-xs text-slate-400 font-normal">ไม่มีผู้ร่วมงาน (ปฏิบัติงานเดี่ยว)</span>';
       }
 
-      // Photos Gallery
       const taskPhotos = task.photos || (task.photo ? [task.photo] : []);
       const gallery = document.getElementById('viewTaskPhotosGallery');
       const photoCountLabel = document.getElementById('viewTaskPhotoCount');
@@ -2303,7 +2517,7 @@
       document.getElementById('viewTaskModal').classList.add('hidden');
     }
 
-    // --- INDIVIDUAL SUMMARY SUPPORTING TEAM MEMBERS ---
+    // --- INDIVIDUAL SUMMARY ---
     function populateSummaryEmployeeOptions() {
       const select = document.getElementById('summaryEmployeeSelect');
       const cur = select.value;
@@ -2459,7 +2673,7 @@
         catContainer.appendChild(item);
       });
 
-      // 3. Employees Full Table (บล็อกแนวนอนยาว)
+      // 3. Employees Full Table
       const empTableBody = document.getElementById('employeeTableBody');
       const badge = document.getElementById('employeeTotalBadge');
       if (badge) badge.innerText = `${state.employees.length} คน`;
@@ -2503,7 +2717,7 @@
       }
     }
 
-    // Location Modal Handlers
+    // Location Handlers
     function openLocationModal(isEdit = false) {
       if (!isEdit) {
         document.getElementById('locationId').value = '';
@@ -2584,7 +2798,7 @@
       }
     }
 
-    // Category Modal Handlers
+    // Category Handlers
     function updateCategoryIconPreview(val) {
       const box = document.getElementById('categoryIconPreview');
       if (!box) return;
@@ -2667,7 +2881,7 @@
       }
     }
 
-    // Employee Modal Handlers & Avatar Upload
+    // Employee Handlers (Micro-compression avatar <= 25KB)
     function previewEmployeeAvatar(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -2677,18 +2891,17 @@
         const img = new Image();
         img.onload = function() {
           const canvas = document.createElement('canvas');
-          const size = 200;
+          const size = 120; // ขนาดกระทัดรัด ส่ง Google Sheets ได้ทันใจ
           canvas.width = size;
           canvas.height = size;
           const ctx = canvas.getContext('2d');
           
-          // Crop square center
           const minDim = Math.min(img.width, img.height);
           const startX = (img.width - minDim) / 2;
           const startY = (img.height - minDim) / 2;
           ctx.drawImage(img, startX, startY, minDim, minDim, 0, 0, size, size);
 
-          currentEmployeeAvatar = canvas.toDataURL('image/jpeg', 0.8);
+          currentEmployeeAvatar = canvas.toDataURL('image/jpeg', 0.65);
           updateAvatarPreviewUI(currentEmployeeAvatar);
         };
         img.src = e.target.result;
@@ -2800,7 +3013,7 @@
       }
     }
 
-    // ฟังก์ชันซิงค์การตั้งค่าพนักงาน สถานที่ และประเภทงานขึ้น Google Sheet
+    // ซิงค์การตั้งค่าขึ้น Google Sheet พร้อมระบบ Timeout ไม่ให้สถานะติดค้าง
     function syncConfigToGoogleSheet() {
       if (!state.webhookUrl) return;
 
@@ -2815,23 +3028,31 @@
         }
       };
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => {
+        controller.abort();
+        updateSyncIndicator();
+      }, 7000);
+
       fetch(state.webhookUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal: controller.signal
       })
       .then(res => res.json().catch(() => ({ status: 'success' })))
       .then(resp => {
+        clearTimeout(timeoutId);
         updateSyncIndicator();
         console.log("Config synced successfully:", resp);
       })
       .catch(err => {
-        console.error("Config sync error:", err);
+        clearTimeout(timeoutId);
         updateSyncIndicator();
       });
     }
 
-    // --- GOOGLE SHEETS SYNC WITH DRIVE PHOTO UPLOAD & LOCAL CACHE ---
+    // --- GOOGLE SHEETS SYNC WITH DRIVE PHOTO UPLOAD ---
     function syncTaskToGoogleSheet(task) {
       if (!state.webhookUrl) return;
 
@@ -2867,27 +3088,34 @@
         status: task.status,
         completedAt: task.completedAt ? formatDateTimeThai(task.completedAt) : '-',
         photosCount: taskPhotos.length,
-        photos: taskPhotos, // ส่งรูปภาพไปเพื่อให้ Apps Script อัปโหลดลง Google Drive
+        photos: taskPhotos,
         photo: taskPhotos.length > 0 ? (taskPhotos[0].startsWith('http') ? taskPhotos[0] : `[แนบรูปแล้ว ${taskPhotos.length} รูป]`) : '-'
       };
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => {
+        controller.abort();
+        updateSyncIndicator();
+      }, 8000);
 
       fetch(state.webhookUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal: controller.signal
       })
       .then(res => res.json().catch(() => ({ status: 'success' })))
       .then(resp => {
-        // หากฝั่ง Apps Script ส่ง URL รูปจริงกลับมา ให้อัปเดตเก็บแทน Base64 เพื่อประหยัดพื้นที่
+        clearTimeout(timeoutId);
         if (resp && resp.photoUrls && resp.photoUrls.length > 0) {
           task.photos = resp.photoUrls;
           task.photo = resp.photoUrls[0];
           persistState();
         }
-        setTimeout(() => updateSyncIndicator(), 1000);
+        updateSyncIndicator();
       })
       .catch(err => {
-        console.warn("Task sync warning:", err);
+        clearTimeout(timeoutId);
         updateSyncIndicator();
       });
     }
@@ -2901,6 +3129,7 @@
       showToast('ส่งข้อมูลพนักงาน สถานที่ และประเภทงานขึ้น Google Sheet แล้ว');
     }
 
+    // ดึงข้อมูล Real-time 2 ทาง
     function fetchTasksFromGoogleSheet(isManual = false) {
       if (!state.webhookUrl) {
         if (isManual) showToast('ยังไม่ได้เชื่อมต่อ Google Sheets Webhook', 'error');
@@ -2918,23 +3147,19 @@
           updateSyncIndicator();
 
           if (data && data.status === 'success') {
-            // 1. ซิงค์และผสาน Master Config (Two-Way Merge ไม่ให้ใครหาย)
+            // 1. ผสาน Config Master Data
             if (data.config) {
-              // 1.1 ผสานรายชื่อพนักงาน (Employees Merge by Code)
               if (data.config.employees && Array.isArray(data.config.employees)) {
                 const empMap = new Map();
-                // นำพนักงานในเครื่องใส่ Map ก่อน
                 state.employees.forEach(em => {
                   if (em.code) empMap.set(em.code.trim().toUpperCase(), em);
                 });
-                // ผสานพนักงานจาก Google Sheet เข้ามา
                 data.config.employees.forEach(remoteEm => {
                   if (remoteEm.code) {
                     const key = remoteEm.code.trim().toUpperCase();
                     if (!empMap.has(key)) {
                       empMap.set(key, remoteEm);
                     } else {
-                      // รวมข้อมูลถ้าอันไหนมี avatar หรือสถานที่ชัดเจนกว่า
                       const localEm = empMap.get(key);
                       empMap.set(key, { ...localEm, ...remoteEm, avatar: localEm.avatar || remoteEm.avatar });
                     }
@@ -2943,7 +3168,6 @@
                 state.employees = Array.from(empMap.values());
               }
 
-              // 1.2 ผสานสถานที่ (Locations Merge by Name)
               if (data.config.locations && Array.isArray(data.config.locations)) {
                 const locMap = new Map();
                 state.locations.forEach(l => locMap.set(l.name.trim(), l));
@@ -2955,7 +3179,6 @@
                 state.locations = Array.from(locMap.values());
               }
 
-              // 1.3 ผสานประเภทงาน (Categories Merge by Name)
               if (data.config.categories && Array.isArray(data.config.categories)) {
                 const catMap = new Map();
                 state.categories.forEach(c => catMap.set(c.name.trim(), c));
@@ -2968,7 +3191,7 @@
               }
             }
 
-            // 2. ผสาน Tasks (Two-Way Smart Merge ข้ามเครื่อง)
+            // 2. ผสาน Tasks
             if (data.tasks && Array.isArray(data.tasks)) {
               const localMap = new Map();
               state.tasks.forEach(t => localMap.set(t.id, t));
@@ -2980,27 +3203,21 @@
                 sheetTaskIds.add(remoteTask.id);
                 const localTask = localMap.get(remoteTask.id);
 
-                // จับคู่ Employee ID
                 const matchedEmp = state.employees.find(e => (e.code && e.code === remoteTask.employeeCode) || (e.name && e.name === remoteTask.employeeName));
                 if (matchedEmp) remoteTask.employeeId = matchedEmp.id;
 
-                // จับคู่ Location ID
                 const matchedLoc = state.locations.find(l => l.name === remoteTask.location);
                 if (matchedLoc) remoteTask.locationId = matchedLoc.id;
 
-                // จับคู่ Category ID
                 const matchedCat = state.categories.find(c => c.name === remoteTask.category);
                 if (matchedCat) remoteTask.categoryId = matchedCat.id;
 
-                // เก็บรูปภาพ: ถ้าเครื่องนี้มีรูป Base64 เต็มอยู่ และ Sheet ยังไม่มี URL รูปภาพ ให้คงรูปในเครื่องไว้
                 if (localTask && localTask.photos && localTask.photos.length > 0 && (!remoteTask.photos || remoteTask.photos.length === 0)) {
                   remoteTask.photos = localTask.photos;
                   remoteTask.photo = localTask.photos[0];
                 }
 
                 if (!remoteTask.teamMemberIds) remoteTask.teamMemberIds = [];
-
-                // แปลง teamMembers ที่เป็นข้อความให้แมปกับ ID ถ้ามี
                 if (remoteTask.teamMemberIds.length === 0 && remoteTask.teamMembers && remoteTask.teamMembers !== '-') {
                   const names = remoteTask.teamMembers.split(',').map(s => s.trim()).filter(Boolean);
                   remoteTask.teamMemberIds = names.map(n => {
@@ -3009,7 +3226,6 @@
                   });
                 }
 
-                // เปรียบเทียบสถานะ: ถ้าในเครื่องเพิ่งกดเสร็จสิ้นล่าสุดกว่า ให้คงสถานะเสร็จไว้
                 if (localTask && localTask.status === 'Completed' && remoteTask.status !== 'Completed') {
                   remoteTask.status = localTask.status;
                   remoteTask.completedAt = localTask.completedAt;
@@ -3018,7 +3234,6 @@
                 mergedTasks.push(remoteTask);
               });
 
-              // หากมีงานที่เพิ่งบันทึกในเครื่องนี้ แต่เน็ตเพิ่งต่อหรือชีตยังไม่เสร็จ (ไม่เกิน 1 ชั่วโมง) ให้คงไว้ ไม่ให้งานหาย
               state.tasks.forEach(localT => {
                 if (!sheetTaskIds.has(localT.id)) {
                   const taskAgeMinutes = (Date.now() - new Date(localT.timestamp || localT.date).getTime()) / (1000 * 60);
@@ -3047,7 +3262,7 @@
         });
     }
 
-    // --- UPDATED EXPORT FUNCTIONS ---
+    // Export Handlers
     function openExportModal() {
       document.getElementById('exportModal').classList.remove('hidden');
     }
@@ -3140,9 +3355,8 @@
       closeExportModal();
     }
 
-    // --- INIT ON LOAD ---
+    // --- INIT ON LOAD & FAST REAL-TIME POLLING ---
     window.onload = function() {
-      // ตรวจสอบและบังคับใช้ Webhook URL เริ่มต้น
       if (DEFAULT_WEBHOOK_URL) {
         state.webhookUrl = DEFAULT_WEBHOOK_URL;
         persistState();
@@ -3150,16 +3364,15 @@
       updateSyncIndicator();
       switchTab('calendar');
       
-      // ดึงข้อมูลอัตโนมัติทันทีที่เปิดเว็บขึ้นมา (ข้ามเครื่อง)
       if (state.webhookUrl) {
         fetchTasksFromGoogleSheet(false);
 
-        // ระบบ Auto-polling ตรวจสอบข้อมูลใหม่จาก Google Sheets ทุกๆ 30 วินาทีโดยอัตโนมัติ
+        // ปรับเวลาตรวจสอบข้อมูลอัตโนมัติให้เร็วขึ้นเป็นทุกๆ 10 วินาที เพื่อให้ Real-time ข้ามเครื่องอย่างแท้จริง
         setInterval(() => {
           if (state.webhookUrl && !document.hidden) {
             fetchTasksFromGoogleSheet(false);
           }
-        }, 30000);
+        }, 10000);
       }
     };
   </script>
